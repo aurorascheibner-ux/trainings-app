@@ -96,7 +96,13 @@
     }).join("");
     const paused = plan.filter((s) => !s.aktiv);
     const alle = due.length && done >= due.length;
-    const status = !due.length ? `<span class="supp-st ok" title="Heute nichts fällig">✓</span>` : alle ? `<span class="supp-st ok" title="Alles genommen">✓</span>` : `<span class="supp-st">${done}/${due.length}</span>`;
+    // Pille als Anzeige (Wunsch 29.11.): füllt sich mit jedem abgehakten Supplement, auch eingeklappt sichtbar
+    const q = due.length ? done / due.length : 1;
+    const status = `<span class="supp-pille${q >= 1 ? " voll" : ""}" role="img" aria-label="${due.length ? `${done} von ${due.length} genommen` : "Heute nichts fällig"}">
+      <svg viewBox="0 0 44 20" aria-hidden="true"><defs><clipPath id="supp-pc"><rect x="1.5" y="1.5" width="41" height="17" rx="8.5"/></clipPath></defs>
+      <g clip-path="url(#supp-pc)"><rect x="0" y="0" width="${(44 * q).toFixed(1)}" height="20" class="sp-fill"/></g>
+      <rect x="1.5" y="1.5" width="41" height="17" rx="8.5" class="sp-rand"/><line x1="22" x2="22" y1="2" y2="18" class="sp-naht"/></svg>
+      <span class="sp-txt">${due.length ? `${done}/${due.length}` : "✓"}</span></span>`;
     if (!auf && !edit) return `<div class="glass c-card supp zu"><button type="button" class="supp-toggle" data-supp-auf aria-expanded="false"><h3 class="c-title">Supplemente</h3>${status}${CHEV("down supp-chev")}</button></div>`;
     return `<div class="glass c-card supp">
       <div class="supp-head"><button type="button" class="supp-toggle" data-supp-auf aria-expanded="true"><h3 class="c-title">Supplemente</h3>${status}${CHEV("down supp-chev")}</button><button type="button" class="btn ghost small-btn" data-supp-edit>${edit ? "Fertig" : "Bearbeiten"}</button></div>
@@ -149,7 +155,9 @@
       const had = log.find((r) => r.datum === tag && r.name === s.name);
       if (had) { log = log.filter((r) => r !== had); draw(); await db.from("supplement_log").delete().eq("datum", tag).eq("name", s.name); }
       else { log.push({ datum: tag, name: s.name }); draw(); const r = await db.from("supplement_log").insert({ datum: tag, name: s.name }); if (r.error) { log = log.filter((x) => !(x.datum === tag && x.name === s.name)); draw(); } }
-      busy = false; return;
+      busy = false;
+      window.dispatchEvent(new CustomEvent("tb-supp", { detail: { name: s.name, datum: tag, genommen: !had } }));
+      return;
     }
     if (e.target.closest("[data-supp-edit]")) { edit = !edit; draw(); return; }
     if (e.target.closest("[data-supp-auf]")) { auf = !auf; try { localStorage.setItem("supp-auf", auf ? "1" : "0"); } catch {} draw(); return; }
