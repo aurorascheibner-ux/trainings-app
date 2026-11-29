@@ -252,9 +252,9 @@ html[data-page]:not([data-page="heute"]) .fab { background: var(--topic); color:
 .today-food .chv, .hero[href="#zyklus"] .chv, .tile[data-tile] .chv { color: var(--tc); stroke: var(--tc); }
 .tile[data-tile] { --accent: var(--tc); }
 [data-design="bauhaus"] .tile[data-tile="befinden"] { background-color: var(--c4); color: var(--on-color); --text: var(--on-color); --muted: color-mix(in srgb, var(--on-color) 78%, transparent); --accent: var(--on-color); }
-/* Beton: warme, kräftige Themenfarben (Aurora 29.11.: nicht blass, nicht kalt)
-   Ernährung Tomate, Training Limette-Oliv, Zyklus Gelb, Körper Aprikose */
-[data-design="beton"] { --bt-e: #ff5c39; --bt-t: #c5d94a; --bt-z: #ffd23f; --bt-k: #ffab76; }
+/* Beton: Original-Beton-Farben als Themenfarben (Aurora 29.11.)
+   Ernährung Orange, Training Mint, Zyklus Gelb, Körper Lila */
+[data-design="beton"] { --bt-e: var(--hero); --bt-t: var(--t1); --bt-z: var(--t3); --bt-k: var(--t2); }
 [data-design="beton"] .tabbar a[data-tab="training"],   [data-design="beton"] .tile[data-tile="training"] { --tc: var(--bt-t); }
 [data-design="beton"] .tabbar a[data-tab="ernaehrung"], [data-design="beton"] .today-food                   { --tc: var(--bt-e); }
 [data-design="beton"] .tabbar a[data-tab="zyklus"],     [data-design="beton"] .hero[href="#zyklus"]         { --tc: var(--bt-z); }
