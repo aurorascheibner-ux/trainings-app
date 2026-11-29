@@ -644,7 +644,7 @@
       if (!eat.length || ohne) body.appendChild(E("p", "c-hint", (eat.length ? "" : "An diesem Tag ist nichts eingetragen.") + ohne));
       // kein eigener „Ernährung eintragen“-Knopf mehr: das + unten trägt für den gewählten Tag ein (27.11.)
     }
-    const ret = isToday ? { kcal: base.kcal - kc, p: base.p - pr, b: fibMin - sum("ballast_g"), heute: eat } : null;
+    const ret = isToday ? { kcal: base.kcal - kc, p: base.p - pr, b: fibMin - sum("ballast_g"), z: sugMax - sum("zucker_g"), s: satMax - ges, heute: eat } : null;
     const wg = letzteWaage();
     const kTxt = wg ? kfmt(wg.gewicht_kg, 1) + " kg" + (wg.koerperfett_pct != null ? ", " + kfmt(wg.koerperfett_pct, 1) + " % Körperfett" : "") + " (Waage vom " + dm(+pd(wg.datum)) + ")" : "74 kg, etwa 18 % Körperfett (Waage)";
     if (isToday) { const why = E("details", "z-why"); why.append(E("summary", "", "ⓘ Wie ist dein Ziel berechnet?"), E("p", "", "26 Jahre, 175 cm, " + kTxt + ", viel Training. Leichtes Defizit, damit Kraft und Zyklus nicht leiden. Gesättigte Fette höchstens 10 % der Energie, Ballaststoffe mindestens 30 g.")); body.appendChild(why); }
@@ -658,6 +658,7 @@
     { k: "b", lbl: "Ballaststoffe", unit: "g", col: "ballast_g", ziel: (b) => b.b, min: true },
     { k: "kh", lbl: "KH", unit: "g", col: "kh_g", ziel: (b) => b.kh },
     { k: "f", lbl: "Fett", unit: "g", col: "fett_g", ziel: (b) => b.f },
+    { k: "z", lbl: "Zucker", unit: "g", col: "zucker_g", ziel: () => 50, max: true },
   ];
   function essenVerlauf(parent) {
     const body = card(parent, "Letzte 14 Tage");
@@ -685,7 +686,7 @@
       const g = svg.append("g").attr("class", "f-col" + (d.ti === sel ? " sel" : "")).style("cursor", "pointer");
       g.append("rect").attr("x", bx - 2).attr("width", bw + 4).attr("y", mT).attr("height", H - mB - mT).attr("class", "f-hit");
       if (d.has) {
-        const off = M.min ? d.v < d.z * 0.9 : d.v > d.z * 1.1;
+        const off = M.min ? d.v < d.z * 0.9 : M.max ? d.v > d.z : d.v > d.z * 1.1;
         g.append("rect").attr("x", bx).attr("width", bw).attr("y", y(d.v)).attr("height", Math.max(1, y(0) - y(d.v))).attr("rx", 3).attr("class", "f-bar" + (off ? " off" : ""));
       }
       g.append("line").attr("x1", bx - 2).attr("x2", bx + bw + 2).attr("y1", y(d.z)).attr("y2", y(d.z)).attr("class", "f-ziel");
@@ -693,29 +694,29 @@
       g.append("text").attr("x", bx + bw / 2).attr("y", H - mB + 13).attr("text-anchor", "middle").attr("class", "c-axis").text(["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][dd.getUTCDay()]);
       g.append("text").attr("x", bx + bw / 2).attr("y", H - mB + 25).attr("text-anchor", "middle").attr("class", "c-axis").text(dd.getUTCDate() + ".");
       g.on("click", () => { foodDay = d.ti === iso(t0) ? null : d.ti; rerender(); });
-      onTip(g, T, (ev) => T.show(ev, tagName(d.ti), [{ text: d.has ? `${fnum(d.v)} von ${M.min ? "mind. " : ""}${fnum(d.z)} ${M.unit}` : "nichts eingetragen" }]));
+      onTip(g, T, (ev) => T.show(ev, tagName(d.ti), [{ text: d.has ? `${fnum(d.v)} von ${M.min ? "mind. " : M.max ? "max. " : ""}${fnum(d.z)} ${M.unit}` : "nichts eingetragen" }]));
     });
     const avg = Math.round(d3.mean(withData, (d) => d.v)), avgZ = Math.round(d3.mean(withData, (d) => d.z));
-    const treffer = withData.filter((d) => M.min ? d.v >= d.z * 0.9 : Math.abs(d.v - d.z) <= d.z * 0.1).length;
-    body.appendChild(E("p", "c-text", `Ø ${fnum(avg)} ${M.unit} · Ziel ${fnum(avgZ)} · ${treffer} von ${withData.length} Tagen ${M.min ? "erreicht" : "im Ziel"}`));
-    legend(body, [["var(--hi)", M.min ? "genug (ab 90 %)" : "bis Ziel +10 %"], ["#e07a5f", M.min ? "zu wenig" : "mehr als 10 % drüber"], ["var(--text)", "Ziel"]]);
+    const treffer = withData.filter((d) => M.min ? d.v >= d.z * 0.9 : M.max ? d.v <= d.z : Math.abs(d.v - d.z) <= d.z * 0.1).length;
+    body.appendChild(E("p", "c-text", `Ø ${fnum(avg)} ${M.unit} · ${M.max ? "max." : "Ziel"} ${fnum(avgZ)} · ${treffer} von ${withData.length} Tagen ${M.min ? "erreicht" : M.max ? "darunter" : "im Ziel"}`));
+    legend(body, [["var(--hi)", M.min ? "genug (ab 90 %)" : M.max ? "unter dem Maximum" : "bis Ziel +10 %"], ["#e07a5f", M.min ? "zu wenig" : M.max ? "drüber" : "mehr als 10 % drüber"], ["var(--text)", M.max ? "Maximum" : "Ziel"]]);
     if (foodMetric !== "kcal" && withData.some((d) => d.v === 0)) body.appendChild(E("p", "c-hint", "Bei älteren Einträgen fehlen manche Nährwerte, die Säulen sind dort zu niedrig."));
   }
 
   // ---------- Essen: was heute noch gut passt ----------
   // Bewährte Klassiker (Portion, ca.-Werte), falls dein Verlauf nicht genug hergibt
   const KLASSIKER = [
-    { n: "Magerquark", m: "250 g", kcal: 170, p: 30, b: 0 },
-    { n: "Skyr natur", m: "250 g", kcal: 160, p: 27, b: 0 },
-    { n: "Hüttenkäse", m: "200 g", kcal: 190, p: 24, b: 0 },
-    { n: "Linsen, gekocht", m: "200 g", kcal: 230, p: 18, b: 16 },
-    { n: "Edamame", m: "150 g", kcal: 180, p: 17, b: 8 },
-    { n: "Kichererbsen, gekocht", m: "150 g", kcal: 180, p: 10, b: 9 },
-    { n: "Haferflocken", m: "60 g", kcal: 220, p: 8, b: 6 },
-    { n: "Leinsamen, geschrotet", m: "2 EL (15 g)", kcal: 80, p: 3, b: 4 },
-    { n: "Himbeeren", m: "150 g", kcal: 60, p: 2, b: 7 },
-    { n: "Vollkornbrot", m: "2 Scheiben", kcal: 200, p: 7, b: 7 },
-    { n: "Eier", m: "2 Stück", kcal: 160, p: 13, b: 0 },
+    { n: "Magerquark", m: "250 g", kcal: 170, p: 30, b: 0, z: 10, s: 0.5 },
+    { n: "Skyr natur", m: "250 g", kcal: 160, p: 27, b: 0, z: 9, s: 0.5 },
+    { n: "Hüttenkäse", m: "200 g", kcal: 190, p: 24, b: 0, z: 6, s: 5 },
+    { n: "Linsen, gekocht", m: "200 g", kcal: 230, p: 18, b: 16, z: 3, s: 0.2 },
+    { n: "Edamame", m: "150 g", kcal: 180, p: 17, b: 8, z: 3, s: 1 },
+    { n: "Kichererbsen, gekocht", m: "150 g", kcal: 180, p: 10, b: 9, z: 7, s: 0.4 },
+    { n: "Haferflocken", m: "60 g", kcal: 220, p: 8, b: 6, z: 1, s: 0.7 },
+    { n: "Leinsamen, geschrotet", m: "2 EL (15 g)", kcal: 80, p: 3, b: 4, z: 0.2, s: 0.5 },
+    { n: "Himbeeren", m: "150 g", kcal: 60, p: 2, b: 7, z: 7, s: 0 },
+    { n: "Vollkornbrot", m: "2 Scheiben", kcal: 200, p: 7, b: 7, z: 3, s: 0.5 },
+    { n: "Eier", m: "2 Stück", kcal: 160, p: 13, b: 0, z: 0.5, s: 3 },
   ];
   function vorschlaege(parent, g) {
     const needP = g.p > 5, needB = g.b > 3, kc = g.kcal;
@@ -727,7 +728,7 @@
       const name = String(r.lebensmittel || "").trim(), key = name.toLowerCase();
       if (!name || r.kcal == null || Number(r.kcal) <= 0 || heute.has(key)) return;
       const o = map.get(key) || { n: name, anzahl: 0 };
-      Object.assign(o, { m: r.menge || "", kcal: Number(r.kcal), p: Number(r.protein_g) || 0, b: Number(r.ballast_g) || 0, eigen: true, rec: r });
+      Object.assign(o, { m: r.menge || "", kcal: Number(r.kcal), p: Number(r.protein_g) || 0, b: Number(r.ballast_g) || 0, z: Number(r.zucker_g) || 0, s: Number(r.fett_ges_g) || 0, eigen: true, rec: r });
       o.anzahl++; map.set(key, o);
     });
     const room = Math.max(kc, 0);
@@ -735,7 +736,10 @@
       const gain = (needP ? Math.min(f.p, g.p) / g.p : 0) + (needB ? Math.min(f.b, g.b) / g.b : 0);
       if (gain < 0.08) return 0;
       const zuviel = room > 0 ? Math.max(0, f.kcal - room) / room : f.kcal / 150; // passt es noch ins Budget?
-      return gain / (f.kcal / 400 + 0.3) / (1 + 2 * zuviel) * (f.eigen ? 1 + Math.min(f.anzahl, 5) * 0.1 : 1);
+      // Grenzen beachten (Wunsch 29.11.): was Zucker oder gesättigte Fette über das Tagesmaximum schiebt, rutscht nach hinten
+      const ueber = (have, rest, puffer) => Math.max(0, have - Math.max(rest, 0)) / Math.max(rest, puffer);
+      const grenze = 1 + 3 * ueber(f.z || 0, g.z, 5) + 3 * ueber(f.s || 0, g.s, 3);
+      return gain / (f.kcal / 400 + 0.3) / (1 + 2 * zuviel) / grenze * (f.eigen ? 1 + Math.min(f.anzahl, 5) * 0.1 : 1);
     };
     const eigene = [...map.values()].map((f) => ({ ...f, s: score(f) })).filter((f) => f.s > 0).sort((a, b) => b.s - a.s).slice(0, 3);
     const names = new Set(eigene.map((f) => f.n.toLowerCase()));
@@ -746,7 +750,7 @@
       const r = E("button", "v-row"), main = E("span", "v-main"), top = E("span", "v-top");
       r.type = "button"; r.setAttribute("aria-label", f.n + " jetzt eintragen");
       top.append(E("b", "", f.n), E("span", "v-tag", tag));
-      const gains = [f.p >= 1 && `+${fnum(Math.round(f.p))} g Eiweiß`, f.b >= 1 && `+${fnum(Math.round(f.b))} g Ballaststoffe`, `${fnum(Math.round(f.kcal))} kcal`].filter(Boolean).join(" · ");
+      const gains = [f.p >= 1 && `+${fnum(Math.round(f.p))} g Eiweiß`, f.b >= 1 && `+${fnum(Math.round(f.b))} g Ballaststoffe`, `${fnum(Math.round(f.kcal))} kcal`, f.z >= 5 && `${fnum(Math.round(f.z))} g Zucker`].filter(Boolean).join(" · ");
       main.append(top, E("span", "v-sub", (f.m ? f.m + ": " : "") + gains));
       r.append(main, E("span", "v-add", "+"));
       r.addEventListener("click", () => {

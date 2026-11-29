@@ -981,3 +981,27 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 [data-design="beton"] .sp-fill { fill: var(--t3, var(--c2)); }
 [data-design="beton"] .supp-pille rect { rx: 8.5px; ry: 8.5px; }
 [data-design="beton"] .supp-pille .sp-fill { rx: 0; ry: 0; }
+/* Wasser als schmale Zeile (29.11.) */
+.wasser.w-zeile { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.w-zeile .w-flasche { width: auto; }
+.w-zeile .w-svg { width: 20px; height: 52px; }
+.w-zeile .w-glas { stroke-width: 6; }
+.w-zeile .w-tick { display: none; }
+.w-zeile .w-ist { font-size: 1.05rem; line-height: 1.2; letter-spacing: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.w-zeile .w-ist b { font-weight: 700; margin-right: 6px; }
+.w-zeile .w-von { font-size: .9rem; }
+.w-zeile .w-ok { color: var(--c2); }
+.w-zeile .w-teile { display: block; margin: 2px 0 0; font-size: .78rem; color: var(--muted); }
+.w-knopf { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgb(var(--w) / .25); background: none; color: var(--text); font: 700 1.2rem/1 var(--sans); cursor: pointer; }
+.w-knopf.plus { background: #3d9be9; border-color: transparent; color: #fff; }
+.w-knopf:disabled { opacity: .35; }
+[data-design="beton"] .w-knopf { border: 2px solid var(--ink); }
+[data-design="beton"] .w-knopf.plus { background: #3d7bff; }
+[data-design="beton"] .w-zeile .w-glas { stroke-width: 6; }
+/* Schwappen beim Antippen der Flasche (29.11.) */
+.w-wasser { transform-box: view-box; transform-origin: 40px 120px; }
+.schwapp .w-wasser { animation: w-schwapp .9s cubic-bezier(.3,.7,.4,1); }
+.schwapp .w-wave { animation: w-welle .9s ease-out; }
+@keyframes w-schwapp { 0% { transform: rotate(0); } 18% { transform: rotate(-9deg); } 40% { transform: rotate(6deg); } 62% { transform: rotate(-3deg); } 82% { transform: rotate(1.2deg); } 100% { transform: rotate(0); } }
+@keyframes w-welle { 0% { transform: translateX(0); } 30% { transform: translateX(-12px); } 65% { transform: translateX(8px); } 100% { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .schwapp .w-wasser, .schwapp .w-wave { animation: none; } }
