@@ -585,6 +585,7 @@ function renderToday() {
   }
 
   if (window.TBSupp) window.TBSupp.render($("[data-supp]"), db, cache);
+  if (window.TBWasser) window.TBWasser.render($("[data-wasser]"), db, cache);
 
   const open = (cache.befinden || []).find((r) => !r.datum_bis && r.status !== "gut");
   const lastB = (cache.befinden || [])[0];
