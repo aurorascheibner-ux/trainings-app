@@ -23,7 +23,7 @@
     // Kurze Phasennamen in der Anzeige; intern bleiben die langen Namen
     window.PN = function (p) { return { Follikelphase: "Follikel", Lutealphase: "Luteal" }[p] || p; };
     // Design und Farbe vor dem ersten Zeichnen setzen (Design steckt im Namen der Farbe, z. B. "papier-salbei")
-    window.TB_FONTS = {papier:"Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600;700",beton:"Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700",bauhaus:"Syne:wght@500;600;700;800&family=Work+Sans:wght@400;500;600;700",terminal:"VT323&family=IBM+Plex+Mono:wght@400;500;600",kreide:"Archivo:wdth,wght@100..125,400..800",kaugummi:"Fredoka:wght@400..700&family=Nunito:wght@400;600;700",klartext:"Atkinson+Hyperlegible:wght@400;700"};
+    window.TB_FONTS = {papier:"Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600;700",beton:"Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700",bauhaus:"Syne:wght@500;600;700;800&family=Work+Sans:wght@400;500;600;700",terminal:"VT323&family=IBM+Plex+Mono:wght@400;500;600",kreide:"Archivo:wdth,wght@100..125,400..800",kaugummi:"Fredoka:wght@400..700&family=Nunito:wght@400;600;700",klartext:"Atkinson+Hyperlegible:wght@400;700",cupertino:"Inter:opsz,wght@14..32,400..800"};
     (function(){var h=document.documentElement,t="papier-klassisch";try{t=localStorage.getItem("theme")||t}catch(e){}
     var d=t.indexOf("-")>0?t.split("-")[0]:"";if(!TB_FONTS[d]){d="papier";t="papier-klassisch"}
     h.dataset.theme=t;h.dataset.design=d;h.dataset.page=location.hash.slice(1)||"heute";

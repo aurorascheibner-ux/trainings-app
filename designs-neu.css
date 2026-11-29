@@ -136,3 +136,77 @@
 [data-design="klartext"] :focus-visible { outline: 4px solid var(--hi); outline-offset: 3px; }
 [data-design="klartext"] .k-i, [data-design="klartext"] .zu-bulb { width: 40px; height: 40px; font-size: 1rem; }
 [data-design="klartext"] .bgfx { display: none; }
+
+/* ==========================================================
+   Cupertino (Wunsch 29.11.2026): iPhone-Stil ohne Apple-Marke
+   Gruppierte Listen auf Hellgrau, weiße Karten, große fette Titel,
+   Systemfarben, Segment-Schalter, milchige Leiste unten.
+   ========================================================== */
+[data-theme="cupertino-hell"]   { --page:#f2f2f7; --card:#ffffff; --panel:#ffffff; --text:#000000; --muted:#6e6e73; --w:60 60 67; --field:#ffffff; --sep:rgba(60,60,67,.18); --seg:#e4e4e9; --seg-on:#ffffff; --hi:#007aff; --on-hi:#fff; --c1:#ff9500; --c2:#34c759; --c3:#ff2d55; --c4:#5856d6; --bar:rgba(249,249,251,.82); color-scheme: light; }
+[data-theme="cupertino-dunkel"] { --page:#000000; --card:#1c1c1e; --panel:#1c1c1e; --text:#ffffff; --muted:#98989f; --w:235 235 245; --field:#2c2c2e; --sep:rgba(84,84,88,.6); --seg:#2c2c2e; --seg-on:#636366; --hi:#0a84ff; --on-hi:#fff; --c1:#ff9f0a; --c2:#30d158; --c3:#ff375f; --c4:#5e5ce6; --bar:rgba(22,22,24,.82); color-scheme: dark; }
+[data-theme="cupertino-glas"]   { --page:#e9ecf5; --card:rgba(255,255,255,.55); --panel:rgba(250,250,253,.92); --text:#000000; --muted:#5f6068; --w:60 60 67; --field:rgba(255,255,255,.75); --sep:rgba(60,60,67,.16); --seg:rgba(118,118,128,.16); --seg-on:rgba(255,255,255,.9); --hi:#007aff; --on-hi:#fff; --c1:#ff9500; --c2:#34c759; --c3:#ff2d55; --c4:#5856d6; --bar:rgba(255,255,255,.5); color-scheme: light; }
+
+[data-design="cupertino"] { --serif: "Inter", -apple-system, system-ui, sans-serif; --sans: "Inter", -apple-system, system-ui, sans-serif; --radius: 14px; --tabbar-h: 64px; }
+[data-design="cupertino"] body { font-feature-settings: "cv11", "ss01"; letter-spacing: -.011em; }
+/* Großer Titel wie in iOS, Datum klein darüber */
+[data-design="cupertino"] .topbar h1 { font-weight: 800; font-size: 2.15rem; letter-spacing: -.025em; line-height: 1.1; }
+[data-design="cupertino"] .date { color: var(--muted); font-weight: 600; font-size: .82rem; letter-spacing: 0; text-transform: none; }
+/* Karten: weiß, rund, ohne Rahmen; Titel fett und klein */
+[data-design="cupertino"] .glass { border: 0; box-shadow: none; }
+[data-design="cupertino"] .c-title, [data-design="cupertino"] .tile strong, [data-design="cupertino"] .hero h2, [data-design="cupertino"] .sheet h2 { font-weight: 700; font-size: 1.12rem; letter-spacing: -.02em; }
+[data-design="cupertino"] .entry strong { font-weight: 600; letter-spacing: -.01em; }
+[data-design="cupertino"] .section-h { font-family: var(--sans); font-size: .8rem; font-weight: 500; text-transform: uppercase; letter-spacing: .02em; color: var(--muted); margin: 24px 16px 6px; }
+[data-design="cupertino"] .eyebrow, [data-design="cupertino"] .t-label, [data-design="cupertino"] .supp-when, [data-design="cupertino"] .c-lbl, [data-design="cupertino"] .n-grp { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted); }
+[data-design="cupertino"] .tf-num { font-weight: 800; letter-spacing: -.035em; }
+/* Listen wie in den Einstellungen: eine weiße Gruppe mit feinen Trennlinien */
+[data-design="cupertino"] .entries { display: grid; gap: 0; border-radius: var(--radius); overflow: hidden; background: var(--card); }
+[data-design="cupertino"] .entries:empty { display: none; }
+[data-design="cupertino"] .entries .entry { border-radius: 0; margin: 0; background: transparent; box-shadow: none; border: 0; border-bottom: .5px solid var(--sep); }
+[data-design="cupertino"] .entries .entry:last-child { border-bottom: 0; }
+[data-design="cupertino"] .entries .day, [data-design="cupertino"] .entries .date-h { padding: 14px 16px 4px; background: var(--page); margin: 0; }
+/* Segment-Schalter statt Chips: graue Schiene, weißer Schieber */
+[data-design="cupertino"] .chips[role="tablist"], [data-design="cupertino"] .sport-pick, [data-design="cupertino"] .f-chips { gap: 2px; padding: 2px; background: var(--seg); border-radius: 10px; }
+[data-design="cupertino"] .chips[role="tablist"] .chip, [data-design="cupertino"] .sport-pick .chip, [data-design="cupertino"] .f-chips .chip { flex: 1; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-weight: 500; min-height: 32px; box-shadow: none; }
+[data-design="cupertino"] .chips[role="tablist"] .chip.active, [data-design="cupertino"] .sport-pick .chip.active, [data-design="cupertino"] .f-chips .chip.active { background: var(--seg-on); color: var(--text); font-weight: 600; box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04); }
+[data-design="cupertino"] .chip.active .ex-ico .ex-b, [data-design="cupertino"] .chip.active .ex-ico .ex-g { stroke: var(--text); }
+[data-design="cupertino"] .chip.active .ex-ico .ex-b-fill, [data-design="cupertino"] .chip.active .ex-ico .ex-g-fill { fill: var(--text); }
+[data-design="cupertino"] .f-chips .chip { flex: none; padding: 0 12px; }
+[data-design="cupertino"] .chip { border-radius: 999px; }
+/* Knöpfe: gefüllt blau oder grau getönt, ganz rund */
+[data-design="cupertino"] .btn { border-radius: 12px; font-weight: 600; letter-spacing: -.01em; }
+[data-design="cupertino"] .btn.ghost { background: color-mix(in srgb, var(--hi) 12%, transparent); color: var(--hi); }
+[data-design="cupertino"] .fab { width: 56px; height: 56px; font-weight: 400; font-size: 2rem; box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--hi) 60%, transparent); }
+[data-design="cupertino"] .icon-btn.glass { border-radius: 50%; background: color-mix(in srgb, var(--hi) 12%, transparent); color: var(--hi); }
+[data-design="cupertino"] .ico-wrap { border-radius: 12px; background: var(--accent); }
+[data-design="cupertino"] .ico-wrap .ico { color: #fff; --fill: rgba(255,255,255,.25); }
+/* Leiste unten: milchig, über die ganze Breite, Symbole gefüllt im Akzent */
+[data-design="cupertino"] .tabbar { left: 0; right: 0; bottom: 0; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-radius: 0; background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border: 0; border-top: .5px solid var(--sep); box-shadow: none; }
+[data-design="cupertino"] .tabbar a { font-size: .66rem; font-weight: 500; letter-spacing: 0; }
+[data-design="cupertino"] .tabbar a.active, [data-design="cupertino"] .tabbar a.active .ico { color: var(--hi); }
+[data-design="cupertino"] .tabbar a.active .ico { --fill: var(--hi); }
+[data-design="cupertino"] .fab { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px); }
+/* Formulare wie iOS-Felder */
+[data-design="cupertino"] .field input, [data-design="cupertino"] .field select, [data-design="cupertino"] .field textarea { border-radius: 10px; border: 0; background: var(--field); box-shadow: inset 0 0 0 .5px var(--sep); }
+[data-design="cupertino"] .sheet { border-radius: 14px 14px 0 0; }
+/* Phasen-Leiste: schlichte Kapsel wie eine iOS-Statuszeile */
+[data-design="cupertino"] .phase-strip { background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: none; border: .5px solid var(--sep); }
+/* Grafiken: dünne Linien, runde Balken */
+[data-design="cupertino"] .c-grid { stroke: var(--sep); }
+[data-design="cupertino"] .c-axis { fill: var(--muted); }
+
+/* Glas: farbiges Licht im Hintergrund, Karten und Leiste aus Milchglas */
+[data-theme="cupertino-glas"] body {
+  background:
+    radial-gradient(60% 40% at 15% 8%, rgba(255,149,0,.30), transparent 70%),
+    radial-gradient(55% 45% at 90% 22%, rgba(88,86,214,.30), transparent 70%),
+    radial-gradient(60% 45% at 30% 78%, rgba(52,199,89,.22), transparent 70%),
+    radial-gradient(50% 40% at 85% 85%, rgba(255,45,85,.22), transparent 70%),
+    var(--page);
+  background-attachment: fixed;
+}
+[data-theme="cupertino-glas"] .glass { -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.7), 0 8px 24px -12px rgba(0,0,0,.18); }
+[data-theme="cupertino-glas"] .entries { background: var(--card); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
+[data-theme="cupertino-glas"] .tabbar { left: 16px; right: 16px; bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h); padding-bottom: 0; border-radius: 30px; border: 0; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.8), 0 10px 30px -10px rgba(0,0,0,.25); }
+[data-theme="cupertino-glas"] .fab { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px); }
+/* Hell und Dunkel: schlichter Systemhintergrund ohne Farbflecken */
+[data-theme="cupertino-hell"] :is(.glow, .bgfx), [data-theme="cupertino-dunkel"] :is(.glow, .bgfx) { display: none; }
