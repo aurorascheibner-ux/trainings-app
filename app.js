@@ -28,7 +28,6 @@ const THEMES = [
   { id: "papier-rose",      d: "papier", name: "Rosé",            desc: "zartes Rosé, Beere",          bg1: "#f6ece8", bg2: "#ead9d2", hi: "#b0566a", c2: "#2b1d1d" },
   { id: "papier-dunkel",    d: "papier", name: "Dunkles Papier",  desc: "dunkel, Creme, Kupfer",       bg1: "#262421", bg2: "#1b1a18", hi: "#d6925e", c2: "#eee8dc" },
   { id: "beton-signal", d: "beton", name: "Signal", desc: "Orange, Mint, Lila, Gelb",   bg1: "#ff5c39", bg2: "#7cf0c0", hi: "#000", c2: "#ffe14d" },
-  { id: "beton-pink",   d: "beton", name: "Pink",   desc: "Pink, Himmelblau, Limette",  bg1: "#ff4fa0", bg2: "#9ad8ff", hi: "#000", c2: "#b4f06c" },
   { id: "beton-nacht",  d: "beton", name: "Nacht",  desc: "dunkel mit hellen Rahmen",   bg1: "#141414", bg2: "#ff5c39", hi: "#ffe14d", c2: "#7cf0c0" },
   { id: "bauhaus-klassisch", d: "bauhaus", name: "Klassisch", desc: "Rot, Gelb, Blau auf Creme", bg1: "#efe7d6", bg2: "#1f4e9c", hi: "#e63b2e", c2: "#f2b705" },
   { id: "bauhaus-pastell",   d: "bauhaus", name: "Pastell",   desc: "dieselben Farben, sanfter",  bg1: "#f3ede2", bg2: "#6f93c4", hi: "#e2826f", c2: "#f1c96a" },
@@ -52,7 +51,7 @@ const THEMES = [
 ];
 // Hintergrundfarbe des Handys (Statusleiste) je Farbe
 const PAGE_BG = { "papier-klassisch": "#f4f0e8", "papier-salbei": "#eceee6", "papier-rose": "#f6ece8", "papier-dunkel": "#1b1a18",
-  "beton-signal": "#f1ede4", "beton-pink": "#fde8f1", "beton-nacht": "#141414",
+  "beton-signal": "#f1ede4", "beton-nacht": "#141414",
   "bauhaus-klassisch": "#efe7d6", "bauhaus-pastell": "#f3ede2", "bauhaus-nacht": "#151515",
   "terminal-gruen": "#050a06", "terminal-bernstein": "#0d0800", "terminal-eis": "#020812",
   "kreide-halle": "#2a2e33", "kreide-fels": "#e8dcc7", "kreide-kalk": "#f4f4f1", "kreide-uv": "#120f24",
@@ -68,6 +67,7 @@ const store = {
 function loadTheme() {
   let id = store.get("theme") || DEFAULT_THEME;
   if (/^cupertino-/.test(id)) id = "cupertino-glas"; // Hell/Dunkel gibt es nicht mehr (29.11.)
+  if (id === "beton-pink") id = "beton-signal"; // Pink entfernt (29.11.)
   return THEMES.some((t) => t.id === id) ? id : DEFAULT_THEME;
 }
 
