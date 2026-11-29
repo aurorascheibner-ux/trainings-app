@@ -252,18 +252,24 @@ html[data-page]:not([data-page="heute"]) .fab { background: var(--topic); color:
 .today-food .chv, .hero[href="#zyklus"] .chv, .tile[data-tile] .chv { color: var(--tc); stroke: var(--tc); }
 .tile[data-tile] { --accent: var(--tc); }
 [data-design="bauhaus"] .tile[data-tile="befinden"] { background-color: var(--c4); color: var(--on-color); --text: var(--on-color); --muted: color-mix(in srgb, var(--on-color) 78%, transparent); --accent: var(--on-color); }
-/* Beton: Themenfarben = die kräftigen Beton-Farben (Aurora 29.11.: nicht blass)
-   Ernährung Orange (--hero), Training Mint (--t1), Körper Lila (--t2), Zyklus Gelb (--t3) */
-[data-design="beton"] .tabbar a[data-tab="training"],   [data-design="beton"] .tile[data-tile="training"] { --tc: var(--t1); }
-[data-design="beton"] .tabbar a[data-tab="ernaehrung"], [data-design="beton"] .today-food                   { --tc: var(--hero); }
-[data-design="beton"] .tabbar a[data-tab="zyklus"],     [data-design="beton"] .hero[href="#zyklus"]         { --tc: var(--t3); }
-[data-design="beton"] .tabbar a[data-tab="befinden"],   [data-design="beton"] .tile[data-tile="befinden"]  { --tc: var(--t2); }
+/* Beton: warme, kräftige Themenfarben (Aurora 29.11.: nicht blass, nicht kalt)
+   Ernährung Tomate, Training Limette-Oliv, Zyklus Gelb, Körper Aprikose */
+[data-design="beton"] { --bt-e: #ff5c39; --bt-t: #c5d94a; --bt-z: #ffd23f; --bt-k: #ffab76; }
+[data-design="beton"] .tabbar a[data-tab="training"],   [data-design="beton"] .tile[data-tile="training"] { --tc: var(--bt-t); }
+[data-design="beton"] .tabbar a[data-tab="ernaehrung"], [data-design="beton"] .today-food                   { --tc: var(--bt-e); }
+[data-design="beton"] .tabbar a[data-tab="zyklus"],     [data-design="beton"] .hero[href="#zyklus"]         { --tc: var(--bt-z); }
+[data-design="beton"] .tabbar a[data-tab="befinden"],   [data-design="beton"] .tile[data-tile="befinden"]  { --tc: var(--bt-k); }
 [data-design="beton"] .tabbar a[data-tab="heute"] { --tc: #fff; }
-html[data-design="beton"][data-page="training"]   { --topic: var(--t1); }
-html[data-design="beton"][data-page="ernaehrung"] { --topic: var(--hero); }
-html[data-design="beton"][data-page="zyklus"]     { --topic: var(--t3); }
-html[data-design="beton"][data-page="befinden"]   { --topic: var(--t2); }
-html[data-design="beton"][data-page]:not([data-page="heute"]) body { background-color: color-mix(in srgb, var(--topic) 22%, var(--page)); }
+html[data-design="beton"][data-page="training"]   { --topic: var(--bt-t); }
+html[data-design="beton"][data-page="ernaehrung"] { --topic: var(--bt-e); }
+html[data-design="beton"][data-page="zyklus"]     { --topic: var(--bt-z); }
+html[data-design="beton"][data-page="befinden"]   { --topic: var(--bt-k); }
+/* Seiten: warmer Creme-Grund mit Punkten, oben ein kräftiges Farbband hinter dem Titel (Variante B) */
+html[data-design="beton"][data-page]:not([data-page="heute"]) body {
+  background-color: var(--page);
+  background-image: linear-gradient(var(--topic), var(--topic)), radial-gradient(rgb(var(--w) / .12) 1px, transparent 1px);
+  background-size: 100% calc(150px + env(safe-area-inset-top)), 14px 14px; background-repeat: no-repeat, repeat;
+}
 [data-design="beton"] .today-food.glass, [data-design="beton"] .tile.glass[data-tile], [data-design="beton"] .hero.glass[href="#zyklus"] { background: var(--tc); }
 [data-design="beton"] .today-food .chv, [data-design="beton"] .hero[href="#zyklus"] .chv, [data-design="beton"] .tile[data-tile] .chv { color: #000; stroke: #000; }
 [data-design="beton"] .tile[data-tile] { --accent: #000; }
