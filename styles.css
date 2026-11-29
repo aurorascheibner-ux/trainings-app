@@ -993,13 +993,12 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 .f-wasser { flex: none; }
 .w-ziel { display: grid; justify-items: center; gap: 2px; }
 .w-ziel .w-flasche { position: relative; width: auto; touch-action: none; user-select: none; -webkit-user-select: none; outline-offset: 4px; }
-.w-ziel .w-svg { width: 52px; height: 132px; }
+.w-ziel .w-svg { width: 45px; height: 132px; }
 .w-ziel .w-glas { stroke-width: 4.5; }
 .w-ziel .w-tick { stroke-width: 2.5; }
 .w-ziel .w-ist { margin: 0; font-size: .82rem; font-weight: 700; line-height: 1.1; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .w-ziel .w-von { font-size: .74rem; font-weight: 600; }
 .w-ziel .w-ok { color: var(--c2); }
-.w-hinweis { fill: none; stroke: var(--muted); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
 .w-tropfen { fill: #3d9be9; opacity: 0; transform-box: view-box; }
 [data-design="beton"] .w-tropfen { fill: #3d7bff; }
 [data-design="beton"] .w-ziel .w-glas { stroke-width: 6; }
