@@ -69,7 +69,6 @@
    ========================================================== */
 /* Farben */
 [data-theme="beton-signal"] { --page:#f1ede4; --card:#fff; --panel:#fff; --text:#000; --muted:#555; --w:0 0 0; --field:#fff; --ink:#000; --hi:#000; --on-hi:#ffe14d; --hero:#ff5c39; --t1:#7cf0c0; --t2:#c4a7ff; --t3:#ffe14d; --tile-ink:#000; --c1:#ff5c39; --c2:#00a870; --c3:#e0408a; --c4:#6a4cff; color-scheme: light; }
-[data-theme="beton-pink"]   { --page:#fde8f1; --card:#fff; --panel:#fff; --text:#000; --muted:#555; --w:0 0 0; --field:#fff; --ink:#000; --hi:#000; --on-hi:#ffe14d; --hero:#ff4fa0; --t1:#9ad8ff; --t2:#b4f06c; --t3:#ffe14d; --tile-ink:#000; --c1:#ff4fa0; --c2:#2a9d8f; --c3:#e85d04; --c4:#3a86ff; color-scheme: light; }
 [data-theme="beton-nacht"]  { --page:#141414; --card:#1f1f1f; --panel:#1f1f1f; --text:#f5f5f0; --muted:#a0a09a; --w:245 245 240; --field:#000; --ink:#f5f5f0; --hi:#ffe14d; --on-hi:#000; --hero:#ff5c39; --t1:#7cf0c0; --t2:#c4a7ff; --t3:#ffe14d; --tile-ink:#000; --c1:#ff5c39; --c2:#7cf0c0; --c3:#ff8fc4; --c4:#c4a7ff; color-scheme: dark; }
 [data-theme="bauhaus-klassisch"] { --page:#efe7d6; --card:#fffaf0; --panel:#fffaf0; --text:#1a1a1a; --muted:#6b665c; --w:26 26 26; --field:#fff; --blue:#1f4e9c; --red:#e63b2e; --yellow:#f2b705; --on-color:#fffaf0; --hi:#1f4e9c; --on-hi:#fffaf0; --c1:#e63b2e; --c2:#1f4e9c; --c3:#d9a000; --c4:#2a8a5a; color-scheme: light; }
 [data-theme="bauhaus-pastell"]   { --page:#f3ede2; --card:#fffcf6; --panel:#fffcf6; --text:#2b2b2b; --muted:#77736a; --w:43 43 43; --field:#fff; --blue:#6f93c4; --red:#e2826f; --yellow:#f1c96a; --on-color:#fffcf6; --hi:#6f93c4; --on-hi:#fffcf6; --c1:#e2826f; --c2:#6f93c4; --c3:#d9a93a; --c4:#7fae8f; color-scheme: light; }
@@ -255,7 +254,7 @@
 [data-design="beton"] .eyebrow, [data-design="beton"] .t-label, [data-design="beton"] .supp-when, [data-design="beton"] .c-lbl, [data-design="beton"] .tf-sub { font-family: var(--sans); }
 [data-design="beton"] .section-h { font-family: var(--sans); font-weight: 700; text-transform: uppercase; letter-spacing: -.02em; font-size: 1.15rem; }
 /* 5 grauer Text kräftiger, auf farbigen Kacheln fast schwarz */
-[data-theme="beton-signal"], [data-theme="beton-pink"] { --muted: #3b3b3b; }
+[data-theme="beton-signal"] { --muted: #3b3b3b; }
 [data-design="beton"] .today-food, [data-design="beton"] .tile, [data-design="beton"] .hero { --muted: rgba(0,0,0,.78); }
 /* 8 Leiste unten: größere Schrift, aktiver Reiter als gelber Block */
 [data-design="beton"] .tabbar a { font-family: var(--sans); font-size: .74rem; font-weight: 700; margin: 4px 2px; }

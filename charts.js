@@ -608,8 +608,13 @@
     if (!isToday) { const back = E("button", "btn ghost small-btn f-today", "Zu heute"); back.type = "button"; back.addEventListener("click", () => { foodDay = null; rerender(); }); nav.appendChild(back); }
     body.appendChild(nav);
     const rest = base.kcal - kc;
-    body.appendChild(E("div", "c-big" + (rest < 0 ? " over" : ""), rest >= 0 ? fnum(rest) + (isToday ? " kcal übrig" : " kcal unter Ziel") : fnum(-rest) + " kcal drüber"));
-    body.appendChild(E("p", "c-sub", "Ziel " + (isToday ? "heute " : "") + fnum(base.kcal) + " kcal · gegessen " + fnum(kc) + " kcal"));
+    // Links Essen, rechts die Wasser-Flasche (nur heute, Wunsch 29.11.)
+    const kopf = E("div", "f-kopf"), links = E("div", "f-links");
+    links.appendChild(E("div", "c-big" + (rest < 0 ? " over" : ""), rest >= 0 ? fnum(rest) + (isToday ? " kcal übrig" : " kcal unter Ziel") : fnum(-rest) + " kcal drüber"));
+    links.appendChild(E("p", "c-sub", "Ziel " + (isToday ? "heute " : "") + fnum(base.kcal) + " kcal · gegessen " + fnum(kc) + " kcal"));
+    kopf.appendChild(links);
+    if (isToday && window.TBWasser) { const w = E("div", "f-wasser"); w.setAttribute("data-wasser", ""); kopf.appendChild(w); window.TBWasser.attach(w); }
+    body.appendChild(kopf);
     // Nach Zweck sortiert, mit Symbolen (Auroras Wahl 24.11.: Aufbauen / Energie / Begrenzen)
     const row = (ico, col, lbl, have, goal, unit, kind, sub) => {
       const over = kind === "max" && have > goal;

@@ -206,3 +206,80 @@
 [data-theme="cupertino-glas"] .entries { background: var(--card); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
 [data-theme="cupertino-glas"] .tabbar { left: 16px; right: 16px; bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h); padding-bottom: 0; border-radius: 30px; border: 0; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.8), 0 10px 30px -10px rgba(0,0,0,.25); }
 [data-theme="cupertino-glas"] .fab { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px); }
+
+/* ---------- Ein Thema = eine Farbe (Wunsch 29.11.) ----------
+   Training c1, Ernährung c2, Zyklus c3, Körper/Befinden c4. Dieselbe Farbe in der Leiste unten,
+   auf der Startseite und als Hintergrund-Ton der jeweiligen Seite. Heute bleibt neutral (--hi). */
+.tabbar a[data-tab="heute"]                       { --tc: var(--hi); }
+.tabbar a[data-tab="training"],   .tile[data-tile="training"]   { --tc: var(--c1); }
+.tabbar a[data-tab="ernaehrung"], .today-food                    { --tc: var(--c2); }
+.tabbar a[data-tab="zyklus"],     .hero[href="#zyklus"]          { --tc: var(--c3); }
+.tabbar a[data-tab="befinden"],   .tile[data-tile="befinden"]   { --tc: var(--c4); }
+html[data-page="heute"]      { --topic: var(--hi); }
+html[data-page="training"]   { --topic: var(--c1); --tint: var(--c1); }
+html[data-page="ernaehrung"] { --topic: var(--c2); --tint: var(--c2); }
+html[data-page="zyklus"]     { --topic: var(--c3); --tint: var(--c3); }
+html[data-page="befinden"]   { --topic: var(--c4); --tint: var(--c4); }
+
+/* Hintergrund der Seite im Ton ihres Themas */
+html[data-page]:not([data-page="heute"]) body { background-color: color-mix(in srgb, var(--topic) 13%, var(--page)); }
+
+/* Leiste unten: jeder Reiter leuchtet in seiner Themenfarbe */
+html .tabbar a.active .ico { color: var(--tc); }
+html:not([data-design="bauhaus"]):not([data-design="kaugummi"]):not([data-design="beton"]):not([data-design="klartext"]) .tabbar a.active .ico { --fill: color-mix(in srgb, var(--tc) 28%, transparent); }
+[data-design="papier"] .tabbar a.active, [data-design="cupertino"] .tabbar a.active { color: var(--tc); }
+[data-design="cupertino"] .tabbar a.active .ico { --fill: var(--tc); }
+[data-design="beton"] .tabbar a.active { background: var(--tc); }
+[data-design="beton"] .tabbar a.active .ico { color: #000; }
+[data-design="terminal"] .tabbar a.active { color: var(--tc); box-shadow: inset 0 2px 0 var(--tc); }
+[data-design="kreide"] .tabbar a.active::after { background: var(--tc); }
+[data-design="kaugummi"] .tabbar a.active::before, [data-design="kaugummi"] .tabbar a.active:nth-child(n)::before { background: var(--tc); }
+[data-design="kaugummi"] .tabbar a.active .ico { color: #2a0f2e; }
+[data-design="klartext"] .tabbar a.active { background: var(--tc); }
+[data-design="klartext"] .tabbar a.active .ico { color: var(--on-hi); }
+[data-design="bauhaus"] .tabbar a.active::before, [data-design="bauhaus"] .tabbar a.active:nth-child(n)::before { background: var(--tc); }
+[data-design="bauhaus"] .tabbar a.active .ico { color: var(--on-color); }
+[data-design="bauhaus"] .tabbar a.active[data-tab="zyklus"] .ico { color: #1a1a1a; }
+
+/* + Knopf in der Farbe der Seite */
+html[data-page]:not([data-page="heute"]) .fab { background: var(--topic); color: var(--page); }
+[data-design="beton"][data-page]:not([data-page="heute"]) .fab { color: #000; }
+[data-design="cupertino"][data-page]:not([data-page="heute"]) .fab, [data-design="bauhaus"][data-page]:not([data-page="heute"]):not([data-page="zyklus"]) .fab { color: #fff; }
+[data-design="bauhaus"][data-page="zyklus"] .fab { color: #1a1a1a; }
+
+/* Startseite: Karten tragen leicht die Farbe ihres Themas, Pfeil in Themenfarbe */
+.today-food.glass, .hero.glass[href="#zyklus"], .tile.glass[data-tile] { background-image: linear-gradient(150deg, color-mix(in srgb, var(--tc) 16%, transparent), color-mix(in srgb, var(--tc) 5%, transparent) 70%); }
+.today-food .chv, .hero[href="#zyklus"] .chv, .tile[data-tile] .chv { color: var(--tc); stroke: var(--tc); }
+.tile[data-tile] { --accent: var(--tc); }
+[data-design="bauhaus"] .tile[data-tile="befinden"] { background-color: var(--c4); color: var(--on-color); --text: var(--on-color); --muted: color-mix(in srgb, var(--on-color) 78%, transparent); --accent: var(--on-color); }
+/* Beton: Original-Beton-Farben als Themenfarben (Aurora 29.11.)
+   Ernährung Mint, Training Orange, Zyklus Gelb, Körper Lila (getauscht 29.11.) */
+[data-design="beton"] { --bt-e: var(--t1); --bt-t: var(--hero); --bt-z: var(--t3); --bt-k: var(--t2); }
+[data-design="beton"] .tabbar a[data-tab="training"],   [data-design="beton"] .tile[data-tile="training"] { --tc: var(--bt-t); }
+[data-design="beton"] .tabbar a[data-tab="ernaehrung"], [data-design="beton"] .today-food                   { --tc: var(--bt-e); }
+[data-design="beton"] .tabbar a[data-tab="zyklus"],     [data-design="beton"] .hero[href="#zyklus"]         { --tc: var(--bt-z); }
+[data-design="beton"] .tabbar a[data-tab="befinden"],   [data-design="beton"] .tile[data-tile="befinden"]  { --tc: var(--bt-k); }
+[data-design="beton"] .tabbar a[data-tab="heute"] { --tc: #fff; }
+html[data-design="beton"][data-page="training"]   { --topic: var(--bt-t); }
+html[data-design="beton"][data-page="ernaehrung"] { --topic: var(--bt-e); }
+html[data-design="beton"][data-page="zyklus"]     { --topic: var(--bt-z); }
+html[data-design="beton"][data-page="befinden"]   { --topic: var(--bt-k); }
+/* Seiten: Creme-Grund mit schwarzen Punkten, darunter weiche Farbwolken in der Themenfarbe,
+   oben ein kräftiges Farbband hinter dem Titel (Aurora 29.11.: Variante B + Punkte + Wolken) */
+html[data-design="beton"][data-page]:not([data-page="heute"]) body {
+  background:
+    linear-gradient(var(--topic), var(--topic)) 0 0 / 100% calc(160px + env(safe-area-inset-top)) no-repeat,
+    radial-gradient(rgb(var(--w) / .14) 1px, transparent 1px) 0 0 / 14px 14px,
+    radial-gradient(60% 35% at 92% 32%, color-mix(in srgb, var(--topic) 55%, transparent), transparent 70%) fixed,
+    radial-gradient(45% 30% at 5% 60%, color-mix(in srgb, var(--topic) 40%, transparent), transparent 70%) fixed,
+    radial-gradient(70% 30% at 70% 100%, color-mix(in srgb, var(--topic) 50%, transparent), transparent 70%) fixed,
+    var(--page);
+}
+/* Titel etwas vom Datum abrücken */
+[data-design="beton"] .topbar h1 { margin-top: 10px; }
+[data-design="beton"] .today-food.glass, [data-design="beton"] .tile.glass[data-tile], [data-design="beton"] .hero.glass[href="#zyklus"] { background: var(--tc); }
+[data-design="beton"] .today-food .chv, [data-design="beton"] .hero[href="#zyklus"] .chv, [data-design="beton"] .tile[data-tile] .chv { color: #000; stroke: #000; }
+[data-design="beton"] .tile[data-tile] { --accent: #000; }
+/* Kaugummi: Sticker-Kacheln und Karten in der Themenfarbe */
+[data-design="kaugummi"] .tile.glass[data-tile] { background: color-mix(in srgb, var(--tc) 55%, #fff); }
+[data-design="kaugummi"] .today-food.glass, [data-design="kaugummi"] .hero.glass[href="#zyklus"] { background: linear-gradient(160deg, var(--card) 50%, color-mix(in srgb, var(--tc) 35%, var(--card))); }

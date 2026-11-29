@@ -750,7 +750,7 @@ details.fold > summary::-webkit-details-marker { display: none; }
 .tf-leg b small { opacity: .6; font-weight: 400; }
 .tf-li { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .tf-li.k { background: var(--hi); } .tf-li.p { background: var(--c2); } .tf-li.b { background: var(--c4); }
-[data-design="beton"] .tf-ring.tri .tf-ring-fg { stroke: #ffe14d; }
+[data-design="beton"] .tf-ring.tri .tf-ring-fg { stroke: #ffe14d; } [data-design="beton"] .tf-li.k { background: #ffe14d; box-shadow: 0 0 0 1.5px #000; }
 [data-design="bauhaus"] .tf-ring.tri .tf-ring-p { stroke: var(--yellow); } [data-design="bauhaus"] .tf-li.p { background: var(--yellow); }
 [data-design="bauhaus"] .tf-ring.tri .tf-ring-b { stroke: #fff; } [data-design="bauhaus"] .tf-li.b { background: #fff; }
 [data-design="bauhaus"] .tf-li.k { background: var(--red); }
@@ -948,7 +948,6 @@ html[data-design] .glass.entry.b-row, html .glass.entry.b-row { background: colo
 html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { background: color-mix(in srgb, var(--bc) 36%, var(--panel, transparent)); }
 
 /* ---------- Wasser-Flasche (29.11.) ---------- */
-.wasser-wrap .wasser { margin-bottom: 14px; }
 .w-body { display: flex; align-items: center; gap: 18px; margin-top: 8px; }
 .w-flasche { position: relative; flex: none; width: 96px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; justify-items: center; gap: 4px; font: inherit; color: var(--muted); }
 .w-svg { width: 80px; height: 204px; display: block; overflow: visible; }
@@ -981,23 +980,6 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 [data-design="beton"] .sp-fill { fill: var(--t3, var(--c2)); }
 [data-design="beton"] .supp-pille rect { rx: 8.5px; ry: 8.5px; }
 [data-design="beton"] .supp-pille .sp-fill { rx: 0; ry: 0; }
-/* Wasser als schmale Zeile (29.11.) */
-.wasser.w-zeile { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
-.w-zeile .w-flasche { width: auto; }
-.w-zeile .w-svg { width: 20px; height: 52px; }
-.w-zeile .w-glas { stroke-width: 6; }
-.w-zeile .w-tick { display: none; }
-.w-zeile .w-ist { font-size: 1.05rem; line-height: 1.2; letter-spacing: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-.w-zeile .w-ist b { font-weight: 700; margin-right: 6px; }
-.w-zeile .w-von { font-size: .9rem; }
-.w-zeile .w-ok { color: var(--c2); }
-.w-zeile .w-teile { display: block; margin: 2px 0 0; font-size: .78rem; color: var(--muted); }
-.w-knopf { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid rgb(var(--w) / .25); background: none; color: var(--text); font: 700 1.2rem/1 var(--sans); cursor: pointer; }
-.w-knopf.plus { background: #3d9be9; border-color: transparent; color: #fff; }
-.w-knopf:disabled { opacity: .35; }
-[data-design="beton"] .w-knopf { border: 2px solid var(--ink); }
-[data-design="beton"] .w-knopf.plus { background: #3d7bff; }
-[data-design="beton"] .w-zeile .w-glas { stroke-width: 6; }
 /* Schwappen beim Antippen der Flasche (29.11.) */
 .w-wasser { transform-box: view-box; transform-origin: 40px 120px; }
 .schwapp .w-wasser { animation: w-schwapp .9s cubic-bezier(.3,.7,.4,1); }
@@ -1005,3 +987,28 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 @keyframes w-schwapp { 0% { transform: rotate(0); } 18% { transform: rotate(-9deg); } 40% { transform: rotate(6deg); } 62% { transform: rotate(-3deg); } 82% { transform: rotate(1.2deg); } 100% { transform: rotate(0); } }
 @keyframes w-welle { 0% { transform: translateX(0); } 30% { transform: translateX(-12px); } 65% { transform: translateX(8px); } 100% { transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) { .schwapp .w-wasser, .schwapp .w-wave { animation: none; } }
+/* Wasser-Flasche neben „Heutiges Ziel“ (29.11.): antippen = getrunken, hochwischen = zurück */
+.f-kopf { display: flex; align-items: center; gap: 12px; }
+.f-links { flex: 1; min-width: 0; }
+.f-wasser { flex: none; }
+.w-ziel { display: grid; justify-items: center; gap: 2px; }
+.w-ziel .w-flasche { position: relative; width: auto; touch-action: none; user-select: none; -webkit-user-select: none; outline-offset: 4px; }
+.w-ziel .w-svg { width: 52px; height: 132px; }
+.w-ziel .w-glas { stroke-width: 4.5; }
+.w-ziel .w-tick { stroke-width: 2.5; }
+.w-ziel .w-ist { margin: 0; font-size: .82rem; font-weight: 700; line-height: 1.1; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.w-ziel .w-von { font-size: .74rem; font-weight: 600; }
+.w-ziel .w-ok { color: var(--c2); }
+.w-hinweis { fill: none; stroke: var(--muted); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+.w-tropfen { fill: #3d9be9; opacity: 0; transform-box: view-box; }
+[data-design="beton"] .w-tropfen { fill: #3d7bff; }
+[data-design="beton"] .w-ziel .w-glas { stroke-width: 6; }
+.trink .w-tropfen { animation: w-raus .7s cubic-bezier(.2,.7,.4,1); }
+.fuell .w-tropfen { animation: w-rein .6s cubic-bezier(.5,0,.8,.4); }
+@keyframes w-raus { 0% { opacity: 1; transform: translate(0, 34px) scale(.6); } 60% { opacity: 1; transform: translate(26px, -18px) scale(1); } 100% { opacity: 0; transform: translate(40px, 10px) scale(.8); } }
+@keyframes w-rein { 0% { opacity: 0; transform: translateY(-14px); } 20% { opacity: 1; } 85% { opacity: 1; transform: translateY(96px) scale(.8); } 100% { opacity: 0; transform: translateY(110px) scale(.4); } }
+.w-float { position: absolute; left: 50%; top: 0; pointer-events: none; font-size: .78rem; font-weight: 800; white-space: nowrap; opacity: 0; transform: translateX(-50%); }
+.w-float.plus { color: #3d9be9; } .w-float.minus { color: var(--c3); }
+.w-float.an { animation: w-float .9s ease-out; }
+@keyframes w-float { 0% { opacity: 0; transform: translate(-50%, 6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -30px); } }
+@media (prefers-reduced-motion: reduce) { .trink .w-tropfen, .fuell .w-tropfen, .w-float.an { animation: none; } }
