@@ -252,12 +252,21 @@ html[data-page]:not([data-page="heute"]) .fab { background: var(--topic); color:
 .today-food .chv, .hero[href="#zyklus"] .chv, .tile[data-tile] .chv { color: var(--tc); stroke: var(--tc); }
 .tile[data-tile] { --accent: var(--tc); }
 [data-design="bauhaus"] .tile[data-tile="befinden"] { background-color: var(--c4); color: var(--on-color); --text: var(--on-color); --muted: color-mix(in srgb, var(--on-color) 78%, transparent); --accent: var(--on-color); }
-/* Beton: Startseiten-Karten in der Themenfarbe (aufgehellt, damit schwarze Schrift lesbar bleibt) */
-[data-design="beton"] .today-food.glass, [data-design="beton"] .tile.glass[data-tile], [data-design="beton"] .hero.glass[href="#zyklus"] { background: color-mix(in srgb, var(--tc) 72%, #fff); }
-[data-theme="beton-nacht"] .today-food.glass, [data-theme="beton-nacht"] .tile.glass[data-tile], [data-theme="beton-nacht"] .hero.glass[href="#zyklus"] { background: var(--tc); }
+/* Beton: Themenfarben = die kräftigen Beton-Farben (Aurora 29.11.: nicht blass)
+   Ernährung Orange (--hero), Training Mint (--t1), Körper Lila (--t2), Zyklus Gelb (--t3) */
+[data-design="beton"] .tabbar a[data-tab="training"],   [data-design="beton"] .tile[data-tile="training"] { --tc: var(--t1); }
+[data-design="beton"] .tabbar a[data-tab="ernaehrung"], [data-design="beton"] .today-food                   { --tc: var(--hero); }
+[data-design="beton"] .tabbar a[data-tab="zyklus"],     [data-design="beton"] .hero[href="#zyklus"]         { --tc: var(--t3); }
+[data-design="beton"] .tabbar a[data-tab="befinden"],   [data-design="beton"] .tile[data-tile="befinden"]  { --tc: var(--t2); }
+[data-design="beton"] .tabbar a[data-tab="heute"] { --tc: #fff; }
+html[data-design="beton"][data-page="training"]   { --topic: var(--t1); }
+html[data-design="beton"][data-page="ernaehrung"] { --topic: var(--hero); }
+html[data-design="beton"][data-page="zyklus"]     { --topic: var(--t3); }
+html[data-design="beton"][data-page="befinden"]   { --topic: var(--t2); }
+html[data-design="beton"][data-page]:not([data-page="heute"]) body { background-color: color-mix(in srgb, var(--topic) 22%, var(--page)); }
+[data-design="beton"] .today-food.glass, [data-design="beton"] .tile.glass[data-tile], [data-design="beton"] .hero.glass[href="#zyklus"] { background: var(--tc); }
 [data-design="beton"] .today-food .chv, [data-design="beton"] .hero[href="#zyklus"] .chv, [data-design="beton"] .tile[data-tile] .chv { color: #000; stroke: #000; }
 [data-design="beton"] .tile[data-tile] { --accent: #000; }
-[data-design="beton"] .tabbar a[data-tab="heute"] { --tc: var(--t3); }
 /* Kaugummi: Sticker-Kacheln und Karten in der Themenfarbe */
 [data-design="kaugummi"] .tile.glass[data-tile] { background: color-mix(in srgb, var(--tc) 55%, #fff); }
 [data-design="kaugummi"] .today-food.glass, [data-design="kaugummi"] .hero.glass[href="#zyklus"] { background: linear-gradient(160deg, var(--card) 50%, color-mix(in srgb, var(--tc) 35%, var(--card))); }
