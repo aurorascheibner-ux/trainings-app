@@ -35,8 +35,8 @@
     for (let i = 1; i < 4; i++) { const ty = top + (h * i) / 4; skala += `<line x1="58" x2="66" y1="${ty}" y2="${ty}" class="w-tick"/>`; }
     return `<svg class="w-svg" viewBox="0 0 80 204" aria-hidden="true">
       <defs><clipPath id="w-clip"><path d="${pfad}"/></clipPath></defs>
-      <g clip-path="url(#w-clip)"${rest > 0 ? "" : ' opacity="0"'}><rect x="0" y="${y.toFixed(1)}" width="80" height="${(bot + 10 - y).toFixed(1)}" class="w-fill"/>
-      <path d="M0 ${y.toFixed(1)} q10 -4 20 0 t20 0 t20 0 t20 0 v6 H0z" class="w-wave"/></g>
+      <g clip-path="url(#w-clip)"${rest > 0 ? "" : ' opacity="0"'}><g class="w-wasser"><rect x="-20" y="${y.toFixed(1)}" width="120" height="${(bot + 30 - y).toFixed(1)}" class="w-fill"/>
+      <path d="M-20 ${y.toFixed(1)} q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 v6 H-20z" class="w-wave"/></g></g>
       <path d="${pfad}" class="w-glas"/>${skala}<rect x="27" y="0" width="26" height="8" rx="2" class="w-deckel"/></svg>`;
   }
 
@@ -81,7 +81,8 @@
 
   document.addEventListener("click", (e) => {
     if (!el || !row || !el.contains(e.target)) return;
-    if (e.target.closest("[data-w-plus]")) { row.ml = (row.ml || 0) + SCHRITT; draw(); speichern(); }
+    // kurzes Schwappen beim Trinken (Wunsch 29.11.)
+    if (e.target.closest("[data-w-plus]")) { row.ml = (row.ml || 0) + SCHRITT; draw(); el.querySelector(".w-svg")?.classList.add("schwapp"); speichern(); }
     else if (e.target.closest("[data-w-minus]")) { row.ml = Math.max(0, (row.ml || 0) - SCHRITT); draw(); speichern(); }
   });
   // Kreatin abgehakt oder zurückgenommen: Ziel neu rechnen

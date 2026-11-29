@@ -998,3 +998,10 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 [data-design="beton"] .w-knopf { border: 2px solid var(--ink); }
 [data-design="beton"] .w-knopf.plus { background: #3d7bff; }
 [data-design="beton"] .w-zeile .w-glas { stroke-width: 6; }
+/* Schwappen beim Antippen der Flasche (29.11.) */
+.w-wasser { transform-box: view-box; transform-origin: 40px 120px; }
+.schwapp .w-wasser { animation: w-schwapp .9s cubic-bezier(.3,.7,.4,1); }
+.schwapp .w-wave { animation: w-welle .9s ease-out; }
+@keyframes w-schwapp { 0% { transform: rotate(0); } 18% { transform: rotate(-9deg); } 40% { transform: rotate(6deg); } 62% { transform: rotate(-3deg); } 82% { transform: rotate(1.2deg); } 100% { transform: rotate(0); } }
+@keyframes w-welle { 0% { transform: translateX(0); } 30% { transform: translateX(-12px); } 65% { transform: translateX(8px); } 100% { transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .schwapp .w-wasser, .schwapp .w-wave { animation: none; } }
