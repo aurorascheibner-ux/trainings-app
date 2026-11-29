@@ -5,6 +5,7 @@
 (function () {
   const SCHRITT = 100, BASIS = 2000, PLUS_TRAINING = 500, PLUS_KREATIN = 500;
   const iso = (d) => { const x = new Date(d); return new Date(Date.UTC(x.getFullYear(), x.getMonth(), x.getDate())).toISOString().slice(0, 10); };
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const liter = (ml) => (ml / 1000).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   let db = null, cache = {}, el = null, row = null, ok = true, kreatin = false, timer = null, loadedFor = null;
@@ -44,17 +45,16 @@
     if (!ok) return `<div class="glass c-card wasser"><h3 class="c-title">Wasser</h3><p class="c-text">Für die Wasser-Flasche fehlt noch die Tabelle in der Datenbank.</p></div>`;
     if (!row) return "";
     const z = ziel(tag), ml = row.ml || 0, rest = Math.max(0, 1 - ml / z.ml), noch = Math.max(0, z.ml - ml);
-    return `<div class="glass c-card wasser">
-      <h3 class="c-title">Wasser</h3>
-      <div class="w-body">
-        <button type="button" class="w-flasche" data-w-plus aria-label="100 ml getrunken, bisher ${liter(ml)} Liter">${flasche(rest)}<span class="w-tap">+100 ml</span></button>
-        <div class="w-zahlen">
-          <p class="w-ist"><span>${liter(ml)}</span> <span class="w-von">von ${liter(z.ml)} l</span></p>
-          <p class="w-noch">${noch ? `noch ${liter(noch)} l` : "Ziel erreicht ✓"}</p>
-          <ul class="w-teile">${z.teile.map(([l, v]) => `<li><span>${l}</span><span class="num">${v === BASIS ? "" : "+"}${liter(v)} l</span></li>`).join("")}</ul>
-          <button type="button" class="btn ghost small-btn w-minus" data-w-minus ${ml ? "" : "disabled"} aria-label="100 ml zurücknehmen">−100 ml</button>
-        </div>
+    // schmale Zeile statt großer Karte (Wunsch 29.11.): kleine Flasche, Zahl, Ziel-Zusammensetzung klein darunter
+    const teile = z.teile.map(([l, v]) => v === BASIS ? `Ziel ${liter(v)} l` : `${liter(v)} l ${l}`).join(" + ");
+    return `<div class="glass c-card wasser w-zeile">
+      <button type="button" class="w-flasche" data-w-plus aria-label="100 ml getrunken, bisher ${liter(ml)} von ${liter(z.ml)} Liter">${flasche(rest)}</button>
+      <div class="w-zahlen">
+        <p class="w-ist"><b>Wasser</b> ${liter(ml)} <span class="w-von">/ ${liter(z.ml)} l</span>${noch ? "" : ' <span class="w-ok">✓</span>'}</p>
+        <p class="w-teile">${esc(teile)}</p>
       </div>
+      <button type="button" class="w-knopf" data-w-minus ${ml ? "" : "disabled"} aria-label="100 ml zurücknehmen">−</button>
+      <button type="button" class="w-knopf plus" data-w-plus aria-label="100 ml getrunken">+</button>
     </div>`;
   }
   const draw = () => { if (el) el.innerHTML = html(); };
