@@ -142,8 +142,6 @@
    Gruppierte Listen auf Hellgrau, weiße Karten, große fette Titel,
    Systemfarben, Segment-Schalter, milchige Leiste unten.
    ========================================================== */
-[data-theme="cupertino-hell"]   { --page:#f2f2f7; --card:#ffffff; --panel:#ffffff; --text:#000000; --muted:#6e6e73; --w:60 60 67; --field:#ffffff; --sep:rgba(60,60,67,.18); --seg:#e4e4e9; --seg-on:#ffffff; --hi:#007aff; --on-hi:#fff; --c1:#ff9500; --c2:#34c759; --c3:#ff2d55; --c4:#5856d6; --bar:rgba(249,249,251,.82); color-scheme: light; }
-[data-theme="cupertino-dunkel"] { --page:#000000; --card:#1c1c1e; --panel:#1c1c1e; --text:#ffffff; --muted:#98989f; --w:235 235 245; --field:#2c2c2e; --sep:rgba(84,84,88,.6); --seg:#2c2c2e; --seg-on:#636366; --hi:#0a84ff; --on-hi:#fff; --c1:#ff9f0a; --c2:#30d158; --c3:#ff375f; --c4:#5e5ce6; --bar:rgba(22,22,24,.82); color-scheme: dark; }
 [data-theme="cupertino-glas"]   { --page:#e9ecf5; --card:rgba(255,255,255,.55); --panel:rgba(250,250,253,.92); --text:#000000; --muted:#5f6068; --w:60 60 67; --field:rgba(255,255,255,.75); --sep:rgba(60,60,67,.16); --seg:rgba(118,118,128,.16); --seg-on:rgba(255,255,255,.9); --hi:#007aff; --on-hi:#fff; --c1:#ff9500; --c2:#34c759; --c3:#ff2d55; --c4:#5856d6; --bar:rgba(255,255,255,.5); color-scheme: light; }
 
 [data-design="cupertino"] { --serif: "Inter", -apple-system, system-ui, sans-serif; --sans: "Inter", -apple-system, system-ui, sans-serif; --radius: 14px; --tabbar-h: 64px; }
@@ -208,5 +206,3 @@
 [data-theme="cupertino-glas"] .entries { background: var(--card); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
 [data-theme="cupertino-glas"] .tabbar { left: 16px; right: 16px; bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h); padding-bottom: 0; border-radius: 30px; border: 0; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.8), 0 10px 30px -10px rgba(0,0,0,.25); }
 [data-theme="cupertino-glas"] .fab { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px); }
-/* Hell und Dunkel: schlichter Systemhintergrund ohne Farbflecken */
-[data-theme="cupertino-hell"] :is(.glow, .bgfx), [data-theme="cupertino-dunkel"] :is(.glow, .bgfx) { display: none; }

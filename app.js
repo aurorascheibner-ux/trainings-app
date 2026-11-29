@@ -48,8 +48,6 @@ const THEMES = [
   { id: "klartext-warm",     d: "klartext", name: "Warm",     desc: "Creme, Braun, Tannengrün",     bg1: "#fffaf1", bg2: "#1e1408", hi: "#1f5a3a", c2: "#8a4b0f" },
   { id: "klartext-kontrast", d: "klartext", name: "Kontrast", desc: "Gelb auf Schwarz",             bg1: "#000000", bg2: "#ffffff", hi: "#ffe600", c2: "#5cff8a" },
   { id: "klartext-dunkel",   d: "klartext", name: "Dunkel",   desc: "Weiß auf Dunkelgrau",          bg1: "#262a30", bg2: "#ffffff", hi: "#8cc8ff", c2: "#8fe0a8" },
-  { id: "cupertino-hell",   d: "cupertino", name: "Hell",   desc: "Hellgrau, Weiß, Blau",           bg1: "#f2f2f7", bg2: "#ffffff", hi: "#007aff", c2: "#34c759" },
-  { id: "cupertino-dunkel", d: "cupertino", name: "Dunkel", desc: "Schwarz, Dunkelgrau, Blau",      bg1: "#000000", bg2: "#1c1c1e", hi: "#0a84ff", c2: "#30d158" },
   { id: "cupertino-glas",   d: "cupertino", name: "Glas",   desc: "Milchglas über buntem Licht",    bg1: "#e9ecf5", bg2: "#ffffff", hi: "#007aff", c2: "#ff2d55" },
 ];
 // Hintergrundfarbe des Handys (Statusleiste) je Farbe
@@ -60,7 +58,7 @@ const PAGE_BG = { "papier-klassisch": "#f4f0e8", "papier-salbei": "#eceee6", "pa
   "kreide-halle": "#2a2e33", "kreide-fels": "#e8dcc7", "kreide-kalk": "#f4f4f1", "kreide-uv": "#120f24",
   "kaugummi-bubble": "#ffe3f1", "kaugummi-limo": "#f6ffd6", "kaugummi-ozean": "#dcf7ff", "kaugummi-party": "#1b0f2e",
   "klartext-hell": "#ffffff", "klartext-warm": "#f6efe2", "klartext-kontrast": "#000000", "klartext-dunkel": "#1c1f24",
-  "cupertino-hell": "#f2f2f7", "cupertino-dunkel": "#000000", "cupertino-glas": "#e9ecf5" };
+  "cupertino-glas": "#e9ecf5" };
 const DEFAULT_THEME = "papier-klassisch"; // Glas, Stein, Tinte und Bento sind raus (Wunsch 25.11.)
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -68,7 +66,8 @@ const store = {
 };
 
 function loadTheme() {
-  const id = store.get("theme") || DEFAULT_THEME;
+  let id = store.get("theme") || DEFAULT_THEME;
+  if (/^cupertino-/.test(id)) id = "cupertino-glas"; // Hell/Dunkel gibt es nicht mehr (29.11.)
   return THEMES.some((t) => t.id === id) ? id : DEFAULT_THEME;
 }
 
