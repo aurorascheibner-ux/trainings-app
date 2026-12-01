@@ -513,6 +513,14 @@ $$(".chip[data-sport]").forEach((c) => {
   if (window.TBPickIcon) c.innerHTML = window.TBPickIcon(c.dataset.sport) + `<span>${l}</span>`;
 });
 $('.chips[aria-label="Sportart"]')?.classList.add("sport-pick");
+// „Zur Reha“ im Verletzt-Hinweis (Wunsch 01.12.): springt in den Reha-Reiter
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest("[data-goto-reha]"); if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  sport = "reha"; try { localStorage.setItem("sport", sport); } catch {}
+  if (location.hash !== "#training") location.hash = "#training";
+  renderTraining(); renderCharts(); window.scrollTo(0, 0);
+}, true);
 $$(".chip[data-sport]").forEach((c) => c.addEventListener("click", () => {
   sport = c.dataset.sport;
   try { localStorage.setItem("sport", sport); } catch {}
