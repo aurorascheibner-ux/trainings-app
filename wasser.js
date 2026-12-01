@@ -33,13 +33,12 @@
     const pfad = "M30 6h20v14c0 6 16 12 16 30v136c0 7-5 12-12 12H26c-7 0-12-5-12-12V50c0-18 16-24 16-30z";
     let skala = "";
     for (let i = 1; i < 4; i++) { const ty = top + (h * i) / 4; skala += `<line x1="58" x2="66" y1="${ty}" y2="${ty}" class="w-tick"/>`; }
-    return `<svg class="w-svg" viewBox="0 -30 92 234" aria-hidden="true">
+    return `<svg class="w-svg" viewBox="0 -30 80 234" aria-hidden="true">
       <defs><clipPath id="w-clip"><path d="${pfad}"/></clipPath></defs>
       <g clip-path="url(#w-clip)"${rest > 0 ? "" : ' opacity="0"'}><g class="w-wasser"><rect x="-20" y="${y.toFixed(1)}" width="120" height="${(bot + 30 - y).toFixed(1)}" class="w-fill"/>
       <path d="M-20 ${y.toFixed(1)} q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 v6 H-20z" class="w-wave"/></g></g>
       <path d="${pfad}" class="w-glas"/>${skala}<rect x="27" y="0" width="26" height="8" rx="2" class="w-deckel"/>
-      <path d="M40 -26c5 7 7 11 7 15a7 7 0 0 1-14 0c0-4 2-8 7-15z" class="w-tropfen"/>
-      <path d="M80 150v-60m-8 10l8-10 8 10" class="w-hinweis"/></svg>`;
+      <path d="M40 -26c5 7 7 11 7 15a7 7 0 0 1-14 0c0-4 2-8 7-15z" class="w-tropfen"/></svg>`;
   }
 
   function html() {
