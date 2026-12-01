@@ -2,7 +2,8 @@
 // Kraft 3× pro Woche im Wechsel Tag A / Tag B, Laufen 2× pro Woche locker.
 // Steigerung: Wiederholungsbereich je Übung. Schaffst du an einem Gewicht in allen Sätzen die obere Zahl,
 // schlägt die App beim nächsten Mal den nächsten Gewichtsschritt vor (Gym hat nur 5-kg-Schritte).
-// In der Lutealphase und während der Periode wird nicht gesteigert, nur gehalten.
+// Gehalten wird nur nach Befinden, in jeder Zyklusphase gleich (Studienlage 30.11., mit Aurora 01.12.):
+// schlechtes Befinden, starke Blutung, Krämpfe/Schmerzen oder Müdigkeit heute = halten. Die Phase wird nur angezeigt.
 
 (function () {
   const PLAN = {
@@ -54,7 +55,7 @@
       const all = rs.length >= 2 && rs.every((x) => x >= ex.hi);
       // Mit Zusatzgewicht (Dips): ab 3 × obere Zahl das erste Gewicht anhängen und wieder unten anfangen
       if (all && ex.extra && ex.step && !hold) return { w: ex.step, aim: ex.lo, up: true, info, upText: "Alle Sätze geschafft: jetzt " + de(ex.step) + " kg anhängen." };
-      if (all && ex.extra && ex.step) return { w: null, aim: ex.hi, info, holdText: typeof hold === "string" ? hold : "Gewicht anhängen nach der Periode." };
+      if (all && ex.extra && ex.step) return { w: null, aim: ex.hi, info, holdText: typeof hold === "string" ? hold : "Gewicht anhängen, wenn es dir besser geht." };
       if (all) return { w: null, aim: ex.hi, up: !hold, info, upText: "Alle Sätze geschafft: langsamer ausführen oder etwas Gewicht dazu." };
       return { w: null, aim: Math.min(ex.hi, Math.max(ex.lo, Math.min(...rs) + 1)), info };
     }
@@ -63,16 +64,24 @@
     const atW = sets.filter((r) => wt(r) === w).map(reps);
     const done = atW.length >= 2 && atW.every((x) => x >= ex.hi);
     if (done && !hold) return { w: w + (ex.step || 5), aim: ex.lo, up: true, info };
-    if (done) return { w, aim: ex.hi, info, holdText: typeof hold === "string" ? hold : "Steigerung nach der Periode." };
+    if (done) return { w, aim: ex.hi, info, holdText: typeof hold === "string" ? hold : "Steigern, wenn es dir besser geht." };
     return { w, aim: Math.min(ex.hi, Math.max(ex.lo, Math.min(...atW) + 1)), info };
   }
 
-  // Zyklus: in Lutealphase und Periode halten statt steigern (nicht, wenn die Periode überfällig ist)
-  function zyklusHalt(cache) {
+  // Zyklusphase nur anzeigen, sie steuert nichts mehr (01.12.: keine Sperre in Lutealphase oder Periode)
+  function zyklusInfo(cache) {
     const z = window.TBCharts && window.TBCharts.zyklusHeute(cache);
-    if (!z || z.overdue) return { hold: false, text: "" };
-    if (z.phase === "Follikelphase" || z.phase === "Eisprung") return { hold: false, text: `${PN(z.phase)}: guter Moment zum Steigern.` };
-    return { hold: true, text: `${PN(z.phase)}: Gewicht halten und sauber trainieren, keine Steigerung.` };
+    return z && !z.overdue && z.phase ? `${PN(z.phase)}: steigern, wenn du dich gut fühlst.` : "";
+  }
+  // Befinden heute: an jedem Tag gleich. Halten bei Zustand (krank, erschöpft) oder Beschwerden im Tages-Check.
+  const HALT_SYMPTOME = ["Krämpfe", "Kopfweh", "Rückenschmerzen", "Müde", "Schlecht geschlafen"];
+  function befindenHalt(cache, sick) {
+    if (sick && sick.status !== "verletzt") return `Du bist gerade ${sick.status === "erschoepft" ? "erschöpft" : sick.status}: Gewicht halten.`;
+    const tag = (cache.zyklus_tag || []).find((r) => r.datum === todayISO());
+    if (!tag) return "";
+    const why = (tag.symptome || []).filter((x) => HALT_SYMPTOME.includes(x));
+    if (tag.blutung === "Stark") why.unshift("starke Blutung");
+    return why.length ? `Heute ${why.join(", ")}: Gewicht halten.` : "";
   }
   function krank(cache) {
     const t = todayISO();
@@ -93,9 +102,10 @@
     const t = todayISO(), wk = weekStart(t);
     const n = new Set(rows.filter((r) => r.datum >= wk).map((r) => r.datum)).size;
     const { next, was, last } = nextDay(rows);
-    const z = zyklusHalt(cache), sick = krank(cache), verl = window.TBVerletzt(cache.befinden);
-    // Verletzt: keine Steigerung, Gewicht halten (Wunsch 30.11.)
-    const hold = verl ? "Steigerung erst, wenn du wieder fit bist." : z.hold;
+    const zText = zyklusInfo(cache), sick = krank(cache), verl = window.TBVerletzt(cache.befinden);
+    // Verletzt: keine Steigerung, Gewicht halten (Wunsch 30.11.). Sonst entscheidet nur das Befinden (01.12.).
+    const bHalt = befindenHalt(cache, sick);
+    const hold = verl ? "Steigerung erst, wenn du wieder fit bist." : bHalt || false;
     const head = last === t ? "Heute erledigt ✓" : "";
     const c = card(parent, "Dein Plan", head);
     const items = PLAN[next].map((ex) => {
@@ -108,8 +118,8 @@
     c.insertAdjacentHTML("beforeend", `
       <div class="p-week">Krafttraining diese Woche ${dots(n, KRAFT_PRO_WOCHE)} <span>${n} von ${KRAFT_PRO_WOCHE}</span></div>
       ${window.VWARN(verl)}
-      ${sick && sick.status !== "verletzt" ? `<p class="p-warn">Du hast gerade „${esc(sick.status)}“ eingetragen: nur leicht trainieren oder Pause.</p>` : ""}
-      ${z.text && !verl ? `<p class="c-note">${esc(z.text)}</p>` : ""}
+      ${sick && sick.status !== "verletzt" ? `<p class="p-warn">Du hast gerade „${esc(sick.status === "erschoepft" ? "erschöpft" : sick.status)}“ eingetragen: nur leicht trainieren oder Pause.</p>` : ""}
+      ${bHalt && !verl && !(sick && sick.status !== "verletzt") ? `<p class="c-note">${esc(bHalt)}</p>` : zText && !verl && !sick ? `<p class="c-note">${esc(zText)}</p>` : ""}
       ${items.map((i) => i.html).join("")}
       <button type="button" class="btn small-btn p-start wide-btn">Training eintragen</button>
       <details class="z-why"><summary>ⓘ Was heißt „↑ 5 kg mehr“?</summary><p>Du hast beim letzten Mal in allen Sätzen die obere Zahl geschafft. Deshalb kommt jetzt das nächste Gewicht dran und du fängst wieder unten im Wiederholungsbereich an.</p></details>`);
@@ -178,7 +188,7 @@
     const weeks = (new Date(dates[dates.length - 1]) - new Date(dates[0])) / (7 * DAY);
     const steps = (w1 - w0) / (ex.step || 5);
     if (steps <= 0 || weeks < 2) return def;
-    return Math.min(6, Math.max(4, weeks / steps)); // höchstens alle 4 Wochen einplanen: in Lutealphase und Periode wird ja gehalten
+    return Math.min(6, Math.max(4, weeks / steps)); // höchstens alle 4 Wochen einplanen: an schlechten Tagen wird gehalten
   }
   const ZIEL_WOCHEN = 13; // etwa 3 Monate
 
@@ -226,7 +236,7 @@
       ${head}
       ${rows.map((r) => `<div class="z-row"><b>${esc(r.u.replace(" im Liegestütz", ""))}</b>
         <span class="z-now">${esc(r.now)}</span><span>${esc(r.m[0])}</span><span class="z-end">${esc(r.m[1])}</span></div>`).join("")}
-      <details class="z-why"><summary>ⓘ Wie rechnet die App?</summary><p>Bei jedem neuen Gewicht fängst du unten im Bereich an und steigerst die Wiederholungen bis zur oberen Zahl, dann kommt das nächste Gewicht (5-kg-Schritte). Das Tempo kommt aus deinem bisherigen Verlauf. In Lutealphase und Periode wird gehalten, deshalb sind es Schätzungen.</p></details>`);
+      <details class="z-why"><summary>ⓘ Wie rechnet die App?</summary><p>Bei jedem neuen Gewicht fängst du unten im Bereich an und steigerst die Wiederholungen bis zur oberen Zahl, dann kommt das nächste Gewicht (5-kg-Schritte). Das Tempo kommt aus deinem bisherigen Verlauf. An Tagen, an denen es dir nicht gut geht, wird gehalten, deshalb sind es Schätzungen.</p></details>`);
   }
 
   window.TBPlan = { kraft, laufen, woche, ziele, PLAN };
