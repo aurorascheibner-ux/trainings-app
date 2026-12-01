@@ -1019,3 +1019,54 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 .w-float.an { animation: w-float .9s ease-out; }
 @keyframes w-float { 0% { opacity: 0; transform: translate(-50%, 6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -30px); } }
 @media (prefers-reduced-motion: reduce) { .trink .w-tropfen, .fuell .w-tropfen, .w-float.an { animation: none; } }
+
+/* ---------- Reha (Wunsch 01.12.) ---------- */
+.sport-pick { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.chip[hidden] { display: none !important; }
+.reha-box { display: grid; gap: 14px; }
+.reha-box[hidden] { display: none; }
+.reha .supp-head { margin-bottom: 2px; }
+.r-ok { margin-left: auto; color: var(--hi) !important; font-weight: 700; }
+.r-tag { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; font-size: .8rem; color: var(--muted); }
+.r-tag input { font: inherit; color: var(--text); background: var(--field); border: 1px solid rgb(var(--w) / .14); border-radius: 10px; padding: 4px 8px; }
+.r-ueb { padding: 10px 0 4px; border-top: 1px solid rgb(var(--w) / .12); margin-top: 8px; }
+.r-ueb .p-name { display: inline-flex; align-items: center; gap: 8px; }
+.r-ueb .pick-ico { width: 1.9em; height: 1.9em; }
+.r-limit { font-size: .78rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; color: var(--text); background: color-mix(in srgb, #f0883e 30%, transparent); white-space: nowrap; }
+.r-sets { display: grid; gap: 8px; margin: 10px 0 6px; }
+.r-set { display: grid; grid-template-columns: 46px 1fr 1fr; gap: 8px; align-items: center; }
+.r-chk { width: 46px; height: 46px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--hi) 70%, transparent); background: none; color: var(--text); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.r-set.on .r-chk { background: var(--hi); border-color: var(--hi); color: var(--on-hi); }
+.r-in { display: flex; align-items: center; gap: 6px; background: var(--field); border: 1px solid rgb(var(--w) / .14); border-radius: 12px; padding: 0 10px; min-height: 46px; }
+.r-in input { width: 100%; min-width: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 1.05rem; padding: 8px 0; }
+.r-in input:focus { outline: none; }
+.r-in:focus-within { outline: 2px solid var(--hi); outline-offset: 1px; }
+.r-in span { color: var(--muted); font-size: .8rem; }
+.r-set.zuviel .r-in:first-of-type { box-shadow: 0 0 0 2px #e5484d inset; }
+.r-warn { margin: -2px 0 2px 54px; font-size: .78rem; color: #e5484d; font-weight: 700; }
+.r-schmerz { display: grid; gap: 4px; margin: 10px 0 6px; }
+.r-s-head { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.r-s-head b { color: var(--text); }
+.r-schmerz input[type=range] { width: 100%; accent-color: var(--sf); height: 28px; }
+.r-schmerz input.leer { opacity: .45; }
+.r-s-scale { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); }
+.r-e-item { border: 0; padding: 10px 0; margin: 0; border-top: 1px solid rgb(var(--w) / .12); display: grid; gap: 8px; }
+.r-e-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.r-e-aktiv { display: flex; gap: 8px; align-items: center; font-size: .85rem; }
+.r-e-btns { display: flex; justify-content: space-between; gap: 8px; }
+.r-verlauf + .r-verlauf { margin-top: 12px; }
+.r-v-h { margin: 6px 0 4px; font-weight: 700; font-size: .9rem; }
+.r-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.r-svg .r-bar { fill: var(--c1); opacity: .85; }
+.r-svg text { font-size: 10px; fill: var(--muted); text-anchor: middle; }
+.r-svg .r-bar-n { fill: var(--text); font-weight: 700; }
+.r-svg .r-dot-n { fill: #fff; font-size: 9px; font-weight: 700; }
+.r-svg .r-ax { text-anchor: end; }
+.r-svg .r-lim { stroke: #e5484d; stroke-width: 1.5; stroke-dasharray: 4 3; }
+
+.r-leg { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 8px; font-size: .74rem; color: var(--muted); }
+.r-leg span { display: inline-flex; align-items: center; gap: 5px; }
+.r-leg i { display: inline-block; }
+.r-l-bar { width: 10px; height: 10px; border-radius: 2px; background: var(--c1); }
+.r-l-dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(90deg, hsl(130 65% 48%), hsl(0 65% 48%)); }
+.r-l-lim { width: 16px; border-top: 2px dashed #e5484d; }

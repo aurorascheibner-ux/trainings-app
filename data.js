@@ -488,7 +488,12 @@ document.addEventListener("click", (e) => {
 
 function renderTraining() {
   $$(".chip[data-sport]").forEach((c) => c.classList.toggle("active", c.dataset.sport === sport));
-  renderList($('[data-list="training"]'), "training", sport);
+  // Reha (Wunsch 01.12.): eigener Reiter mit Abhaken statt Liste
+  const reha = sport === "reha", list = $('[data-list="training"]'), rb = $("[data-reha]");
+  if (rb) rb.hidden = !reha;
+  if (list) list.hidden = reha;
+  if (window.TBReha) window.TBReha.render(rb, db, cache);
+  if (!reha) renderList(list, "training", sport);
 }
 
 // Körper-Seite: Körperwerte (Waage) und Befinden (krank, Energie) getrennt (Wunsch 24.11.)
@@ -954,6 +959,7 @@ window.addEventListener("tb-quickadd", async (e) => {
 
 $("#fab").addEventListener("click", () => {
   const view = (location.hash.replace("#", "") || "heute");
+  if (view === "training" && sport === "reha") return window.TBReha && window.TBReha.naechster();
   if (view === "training") return openForm(sport);
   if (view === "befinden") return openForm(ksub);
   if (view === "ernaehrung" && window.TBCharts && window.TBCharts.foodDay && window.TBCharts.foodDay()) return openFormAm("ernaehrung", window.TBCharts.foodDay());
