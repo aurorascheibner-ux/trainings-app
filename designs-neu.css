@@ -283,3 +283,10 @@ html[data-design="beton"][data-page]:not([data-page="heute"]) body {
 /* Kaugummi: Sticker-Kacheln und Karten in der Themenfarbe */
 [data-design="kaugummi"] .tile.glass[data-tile] { background: color-mix(in srgb, var(--tc) 55%, #fff); }
 [data-design="kaugummi"] .today-food.glass, [data-design="kaugummi"] .hero.glass[href="#zyklus"] { background: linear-gradient(160deg, var(--card) 50%, color-mix(in srgb, var(--tc) 35%, var(--card))); }
+
+/* Beton: Verletzt-Hinweis als eckiger Block mit orangem Balken, Datum in Schreibmaschine (30.11.) */
+[data-design="beton"] .v-warn { background: #fff3ea; color: #000; border: 3px solid var(--ink); border-left: 12px solid var(--vw); box-shadow: 4px 4px 0 var(--ink); }
+[data-design="beton"] .v-warn b { text-transform: uppercase; letter-spacing: -.01em; }
+[data-design="beton"] .v-warn .v-ico { color: #000; --fill: var(--vw); }
+[data-design="beton"] .v-warn .v-date { font-family: var(--mono); background: #000; color: var(--vw); padding: 1px 6px; }
+[data-design="beton"] .v-warn .v-note { color: #3b3b3b; }

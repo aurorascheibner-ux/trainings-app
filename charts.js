@@ -467,8 +467,10 @@
     const top = [...sym].sort((a, b) => b[1] - a[1]).slice(0, 2);
     tile("Beschwerden", top.length ? top.map(([s, n]) => s + " " + n + "×").join(", ") : tage ? "kaum" : "–", tage ? "aus " + tage + " Tages-Checks" : "noch kein Tages-Check");
     body.appendChild(grid);
+    const verl = window.TBVerletzt(C.befinden);
     const tipp = E("p", "zf-tipp"); tipp.append(E("b", "", "Heute passt: "), document.createTextNode(PHASE_INFO[P].stark[0] + ". " + PHASE_INFO[P].tipp));
     body.appendChild(tipp);
+    if (verl) body.insertAdjacentHTML("beforeend", window.VWARN(verl));
   }
 
   // ---------- Zyklus: Hormon-Kurve (vereinfacht) ----------
@@ -520,6 +522,8 @@
     const z = zyklusHeute();
     if (z && z.overdue) parent.appendChild(E("p", "glass c-alert", `Deine Periode lässt auf sich warten (Zyklustag ${z.day}). Bis du sie einträgst, läuft hier die Lutealphase weiter.`));
     const head = E("h3", "section-h", "Training und Ernährung je Phase"); parent.appendChild(head);
+    const verl = window.TBVerletzt(C.befinden);
+    if (verl) parent.insertAdjacentHTML("beforeend", window.VWARN(verl));
     PHASES.forEach((P) => {
       const info = PHASE_INFO[P], on = cur && cur.phase === P;
       const c = E("details", "glass c-phase" + (on ? " on" : ""));
@@ -994,6 +998,8 @@
     const sick = (C.befinden || []).find((r) => r.status === "krank" && r.datum_von <= ti && (!r.datum_bis || ti <= r.datum_bis));
     const tp = UHR_TIPP[z.phase].slice();
     if (sick) { tp[0] = "Pause, erst gesund werden"; tp[1] = "Auf Erhaltung, viel trinken"; }
+    const verl = window.TBVerletzt(C.befinden);
+    if (verl && !sick) tp[0] = "Verletzt: schonen statt steigern";
     const center = z.overdue ? `<text x="${cx}" y="${cy - 2}" text-anchor="middle" class="zu-c1">${KURZ[z.phase]}</text><text x="${cx}" y="${cy + 17}" text-anchor="middle" class="zu-c2">Tag ${z.day}</text>`
       : `<text x="${cx}" y="${cy - 2}" text-anchor="middle" class="zu-c1">${KURZ[z.phase]}</text><text x="${cx}" y="${cy + 19}" text-anchor="middle" class="zu-c2">Tag ${z.day} von etwa ${avgL}</text>`;
     el.innerHTML = `<div class="zu">
@@ -1004,6 +1010,7 @@
         ${per ? `<div><span class="zu-k">Periode</span>${per}</div>` : ""}
       <button type="button" class="zu-bulb${uhrTipps ? " on" : ""}" aria-label="Tipps für heute" aria-expanded="${uhrTipps}">${BULB}</button>
       </div></div>
+      ${window.VWARN(verl)}
       <div class="zu-tips"${uhrTipps ? "" : " hidden"}>${[["Training", tp[0]], ["Ernährung", tp[1]], ["Körper", tp[2]]].map(([k, v]) => `<div><span class="zu-k">${k}</span><span>${v}</span></div>`).join("")}</div>`;
     // Die Karte ist ein Link zur Zyklus-Seite: die Glühbirne soll nicht dorthin springen
     const bb = el.querySelector(".zu-bulb");

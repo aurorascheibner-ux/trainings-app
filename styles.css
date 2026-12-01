@@ -516,6 +516,14 @@ input.ocr { box-shadow: 0 0 0 2px var(--accent, #e0a050) inset; }
 .p-sub { color: var(--muted); font-size: .78rem; }
 .p-up { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--hi) 25%, transparent); color: var(--hi); white-space: nowrap; }
 .p-warn { margin: 6px 0; font-size: .82rem; color: #ffb4a6; }
+/* Verletzt-Hinweis bei Pensum-Tipps (30.11.), Farbe wie „Verletzt“ im Befinden-Verlauf */
+.v-warn { --vw: #f0883e; display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; padding: 10px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--vw) 16%, transparent); border-left: 4px solid var(--vw); color: var(--text); }
+.v-warn p { margin: 0; font-size: .84rem; line-height: 1.35; }
+.v-warn .v-ico { flex: none; width: 26px; height: 26px; color: var(--text); --fill: color-mix(in srgb, var(--vw) 55%, transparent); }
+.v-warn .v-date, .v-warn .v-note { color: var(--muted); }
+.zu + .v-warn { margin-top: 14px; }
+section > .v-warn, [data-charts] > .v-warn { margin: 0 0 12px; }
 .plan .p-start { margin-top: 10px; width: 100%; }
 
 /* Diktieren */

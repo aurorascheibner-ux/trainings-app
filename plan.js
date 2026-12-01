@@ -15,7 +15,7 @@
     B: [
       { u: "Rumänisches Kreuzheben", lo: 6, hi: 10, start: 70, step: 5 },
       { u: "Ausfallschritt", lo: 8, hi: 12, start: 40, step: 5, side: true },
-      { u: "Trizeps-Dips", lo: 5, hi: 10, bw: true },
+      { u: "Trizeps-Dips", lo: 5, hi: 10, bw: true, extra: true, step: 2.5 }, // ab 3 × 10: +2,5 kg anhängen, wieder bei 3 × 5 anfangen (30.11.)
       { u: "Beine anziehen im Liegestütz", lo: 8, hi: 15, bw: true },
     ],
   };
@@ -28,7 +28,7 @@
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const de = (n) => Number(n).toLocaleString("de-DE");
   // Zwei Trainings im Wechsel (intern A und B), damit jede Übung genug Pause bekommt
-  const kg = (ex, w) => (ex.extra ? "+" : "") + de(w) + " kg";
+  const kg = (ex, w) => ex.bw && !w ? "ohne Gewicht" : (ex.extra ? "+" : "") + de(w) + " kg";
 
   // Welcher Tag ist dran? Nach dem letzten Krafttraining der andere.
   function nextDay(kraft) {
@@ -51,7 +51,11 @@
     const info = "Zuletzt: " + sets.map((r) => reps(r) + "×" + (wt(r) ? " " + de(wt(r)) : "")).join(", ");
     if (ex.bw && !sets.some(wt)) {
       const rs = sets.map(reps);
-      if (rs.length >= 2 && rs.every((x) => x >= ex.hi)) return { w: null, aim: ex.hi, up: !hold, info, upText: "Alle Sätze geschafft: langsamer ausführen oder etwas Gewicht dazu." };
+      const all = rs.length >= 2 && rs.every((x) => x >= ex.hi);
+      // Mit Zusatzgewicht (Dips): ab 3 × obere Zahl das erste Gewicht anhängen und wieder unten anfangen
+      if (all && ex.extra && ex.step && !hold) return { w: ex.step, aim: ex.lo, up: true, info, upText: "Alle Sätze geschafft: jetzt " + de(ex.step) + " kg anhängen." };
+      if (all && ex.extra && ex.step) return { w: null, aim: ex.hi, info, holdText: typeof hold === "string" ? hold : "Gewicht anhängen nach der Periode." };
+      if (all) return { w: null, aim: ex.hi, up: !hold, info, upText: "Alle Sätze geschafft: langsamer ausführen oder etwas Gewicht dazu." };
       return { w: null, aim: Math.min(ex.hi, Math.max(ex.lo, Math.min(...rs) + 1)), info };
     }
     const ok = sets.filter((r) => reps(r) >= ex.lo);
@@ -59,7 +63,7 @@
     const atW = sets.filter((r) => wt(r) === w).map(reps);
     const done = atW.length >= 2 && atW.every((x) => x >= ex.hi);
     if (done && !hold) return { w: w + (ex.step || 5), aim: ex.lo, up: true, info };
-    if (done) return { w, aim: ex.hi, info, holdText: "Steigerung nach der Periode." };
+    if (done) return { w, aim: ex.hi, info, holdText: typeof hold === "string" ? hold : "Steigerung nach der Periode." };
     return { w, aim: Math.min(ex.hi, Math.max(ex.lo, Math.min(...atW) + 1)), info };
   }
 
@@ -89,20 +93,23 @@
     const t = todayISO(), wk = weekStart(t);
     const n = new Set(rows.filter((r) => r.datum >= wk).map((r) => r.datum)).size;
     const { next, was, last } = nextDay(rows);
-    const z = zyklusHalt(cache), sick = krank(cache);
+    const z = zyklusHalt(cache), sick = krank(cache), verl = window.TBVerletzt(cache.befinden);
+    // Verletzt: keine Steigerung, Gewicht halten (Wunsch 30.11.)
+    const hold = verl ? "Steigerung erst, wenn du wieder fit bist." : z.hold;
     const head = last === t ? "Heute erledigt ✓" : "";
     const c = card(parent, "Dein Plan", head);
     const items = PLAN[next].map((ex) => {
-      const g = target(ex, rows, z.hold);
+      const g = target(ex, rows, hold);
       const goal = `${ex.side ? "3 × " + g.aim + " pro Seite" : "3 × " + g.aim}${g.w != null ? " · " + kg(ex, g.w) : ""}`;
-      const tag = g.up ? `<span class="p-up">${g.w != null ? "↑ 5 kg mehr" : "↑ schaffst du"}</span>` : "";
-      const sub = [g.info, g.upText, g.holdText, ex.hint].filter(Boolean).join(" ");
+      const tag = g.up ? `<span class="p-up">${g.w != null ? "↑ " + de(ex.step || 5) + " kg mehr" : "↑ schaffst du"}</span>` : "";
+      const sub = [g.info && (g.upText || g.holdText || ex.hint) ? g.info + "." : g.info, g.upText, g.holdText, ex.hint].filter(Boolean).join(" ");
       return { ex, g, html: `<div class="p-row"><div class="p-top"><span class="p-name">${window.TBExIcon ? window.TBExIcon(ex.u) : ""}<b>${esc(ex.u)}</b></span>${tag}</div><div class="p-goal">${esc(goal)}</div><div class="p-sub">${esc(sub)}</div></div>` };
     });
     c.insertAdjacentHTML("beforeend", `
       <div class="p-week">Krafttraining diese Woche ${dots(n, KRAFT_PRO_WOCHE)} <span>${n} von ${KRAFT_PRO_WOCHE}</span></div>
-      ${sick ? `<p class="p-warn">Du hast gerade „${esc(sick.status)}“ eingetragen: nur leicht trainieren oder Pause.</p>` : ""}
-      ${z.text ? `<p class="c-note">${esc(z.text)}</p>` : ""}
+      ${window.VWARN(verl)}
+      ${sick && sick.status !== "verletzt" ? `<p class="p-warn">Du hast gerade „${esc(sick.status)}“ eingetragen: nur leicht trainieren oder Pause.</p>` : ""}
+      ${z.text && !verl ? `<p class="c-note">${esc(z.text)}</p>` : ""}
       ${items.map((i) => i.html).join("")}
       <button type="button" class="btn small-btn p-start wide-btn">Training eintragen</button>
       <details class="z-why"><summary>ⓘ Was heißt „↑ 5 kg mehr“?</summary><p>Du hast beim letzten Mal in allen Sätzen die obere Zahl geschafft. Deshalb kommt jetzt das nächste Gewicht dran und du fängst wieder unten im Wiederholungsbereich an.</p></details>`);
@@ -120,7 +127,7 @@
     const next = lastMin == null ? 30 : Math.min(LAUF_ZIEL_MIN, Math.max(20, lastMin + 5));
     const hf = last && Number(last.avg_hf);
     const c = card(parent, "Dein Plan");
-    c.insertAdjacentHTML("beforeend", `
+    c.insertAdjacentHTML("beforeend", `${window.VWARN(window.TBVerletzt(cache.befinden))}
       <div class="p-week">Läufe diese Woche ${dots(Math.min(n, LAUF_PRO_WOCHE), LAUF_PRO_WOCHE)} <span>${n} von ${LAUF_PRO_WOCHE}</span></div>
       <div class="p-row"><div class="p-top"><b>Nächster Lauf</b></div><div class="p-goal">${next} Min. · Puls unter ${PULS_MAX}</div>
       <div class="p-sub">${lastMin != null ? `Zuletzt ${lastMin} Min.${hf ? `, Ø ${hf} bpm` : ""}. ` : ""}${hf && hf > PULS_MAX ? "Der Puls war etwas hoch: öfter kurz gehen, bis er wieder unten ist." : next >= LAUF_ZIEL_MIN ? "45 Minuten erreicht: Dauer halten, das Tempo kommt von selbst." : "Jede Woche etwa 5 Minuten länger, bis 45 Minuten."}</div></div>
@@ -134,7 +141,7 @@
     const bo = new Set((cache.bouldern || []).filter((r) => r.datum >= wk).map((r) => r.datum)).size;
     const c = card(parent, "Dein Plan diese Woche");
     c.querySelector(".c-title").insertAdjacentHTML("beforeend", " " + CHEV());
-    c.insertAdjacentHTML("beforeend", `
+    c.insertAdjacentHTML("beforeend", `${window.VWARN(window.TBVerletzt(cache.befinden))}
       <div class="p-week">Bouldern ${dots(Math.min(bo, BOULDER_PRO_WOCHE), BOULDER_PRO_WOCHE)} <span>${bo} von ${BOULDER_PRO_WOCHE}${bo > BOULDER_PRO_WOCHE ? " +" + (bo - BOULDER_PRO_WOCHE) : ""}</span></div>
       <div class="p-week">Kraft ${dots(Math.min(k, KRAFT_PRO_WOCHE), KRAFT_PRO_WOCHE)} <span>${k} von ${KRAFT_PRO_WOCHE}</span></div>
       <div class="p-week">Laufen ${dots(Math.min(l, LAUF_PRO_WOCHE), LAUF_PRO_WOCHE)} <span>${l} von ${LAUF_PRO_WOCHE}</span></div>`);
@@ -192,11 +199,13 @@
     const c = card(parent, "Deine Ziele");
     const rows = exs.map((ex) => {
       const g = target(ex, kr, false), pro = ex.side ? " pro Seite" : "";
-      if (ex.bw) {
+      if (ex.bw && g.w == null) {
         const has = kr.some((r) => r.uebung === ex.u);
         const now = has ? Math.max(1, g.aim - (g.up ? 0 : 1)) : null, base = now == null ? ex.lo : now;
         const at = (w) => Math.min(ex.hi, base + Math.floor(w)); // etwa 1 Wiederholung pro Woche
-        return { u: ex.u, now: now == null ? "noch offen" : `3 × ${now}`, m: ms.map((m) => at(m.w) >= ex.hi && base >= ex.hi ? "langsamer oder mit Gewicht" : `3 × ${at(m.w)}`) };
+        // Dips: nach 3 × obere Zahl kommt Gewicht dran, dann wieder etwa 1 Wiederholung pro Woche
+        const mitGewicht = (w) => { const r = w - (ex.hi - base) - 1; if (r < 0) return null; const n = Math.floor(r / (ex.hi - ex.lo + 1)); return `${kg(ex, ex.step * (n + 1))}\n3 × ${Math.min(ex.hi, ex.lo + Math.floor(r) % (ex.hi - ex.lo + 1))}`; };
+        return { u: ex.u, now: now == null ? "noch offen" : `3 × ${now}`, m: ms.map((m) => (ex.extra && ex.step && mitGewicht(m.w)) || (at(m.w) >= ex.hi && base >= ex.hi ? "langsamer oder mit Gewicht" : `3 × ${at(m.w)}`)) };
       }
       const step = ex.step || 5, wps = tempo(ex, kr);
       const now = g.up ? g.w - step : g.w, firstIn = g.up ? 0 : wps;
