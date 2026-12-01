@@ -157,3 +157,45 @@ begin
     execute format('create index if not exists %I on %I (user_id)', t || '_user_idx', t);
   end loop;
 end $$;
+
+-- Reha bei Verletzung (01.12.2026): Vorgaben vom Physio und jeder gemachte Satz
+create table if not exists reha_uebung (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  created_at timestamptz not null default now(),
+  name text not null,
+  max_kg numeric(6,2),                -- Obergrenze vom Physio, die App schlägt nie mehr vor
+  dauer_s int,                        -- Haltezeit pro Satz
+  saetze int,
+  pro_woche text,                     -- z. B. "2–3"
+  notiz text,
+  aktiv boolean not null default true,
+  sort int not null default 0
+);
+
+create table if not exists reha_log (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  created_at timestamptz not null default now(),
+  datum date not null,
+  uebung_id uuid references reha_uebung on delete set null,
+  uebung text not null,
+  satz int,
+  gewicht_kg numeric(6,2),
+  dauer_s int,
+  schmerz smallint check (schmerz between 0 and 10)
+);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['reha_uebung','reha_log'] loop
+    execute format('alter table %I enable row level security', t);
+    execute format('drop policy if exists "nur eigene Zeilen" on %I', t);
+    execute format('create policy "nur eigene Zeilen" on %I for all to authenticated
+                    using (auth.uid() = user_id) with check (auth.uid() = user_id)', t);
+    execute format('revoke all on %I from anon', t);
+    execute format('grant select, insert, update, delete on %I to authenticated', t);
+    execute format('create index if not exists %I on %I (user_id)', t || '_user_idx', t);
+  end loop;
+end $$;
