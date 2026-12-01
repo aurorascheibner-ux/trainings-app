@@ -1070,3 +1070,10 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 .r-l-bar { width: 10px; height: 10px; border-radius: 2px; background: var(--c1); }
 .r-l-dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(90deg, hsl(130 65% 48%), hsl(0 65% 48%)); }
 .r-l-lim { width: 16px; border-top: 2px dashed #e5484d; }
+
+/* Verletzt-Hinweis: Knopf zur Reha (01.12.) */
+.v-warn { flex-wrap: wrap; }
+.v-warn > p { flex: 1 1 0; min-width: 0; }
+.v-reha { flex: 1 1 100%; display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; padding: 8px 12px; border-radius: 10px; background: #f0883e; color: #1a1a1a; font-weight: 700; font-size: .88rem; text-decoration: none; }
+.v-reha .chv { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; }
+.reha .v-reha { display: none; }
