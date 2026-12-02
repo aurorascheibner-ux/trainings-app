@@ -1010,7 +1010,6 @@
         ${per ? `<div><span class="zu-k">Periode</span>${per}</div>` : ""}
       <button type="button" class="zu-bulb${uhrTipps ? " on" : ""}" aria-label="Tipps für heute" aria-expanded="${uhrTipps}">${BULB}</button>
       </div></div>
-      ${window.VWARN(verl)}
       <div class="zu-tips"${uhrTipps ? "" : " hidden"}>${[["Training", tp[0]], ["Ernährung", tp[1]], ["Körper", tp[2]]].map(([k, v]) => `<div><span class="zu-k">${k}</span><span>${v}</span></div>`).join("")}</div>`;
     // Die Karte ist ein Link zur Zyklus-Seite: die Glühbirne soll nicht dorthin springen
     const bb = el.querySelector(".zu-bulb");
