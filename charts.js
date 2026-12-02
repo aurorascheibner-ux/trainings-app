@@ -620,31 +620,42 @@
     if (isToday && window.TBWasser) { const w = E("div", "f-wasser"); w.setAttribute("data-wasser", ""); kopf.appendChild(w); window.TBWasser.attach(w); }
     body.appendChild(kopf);
     // Nach Zweck sortiert, mit Symbolen (Auroras Wahl 24.11.: Aufbauen / Energie / Begrenzen)
-    const row = (ico, col, lbl, have, goal, unit, kind, sub) => {
+    // Kulanzzone (Wunsch 02.12.): z = [blass ab, voll ab, voll bis, blass bis, Skalen-Ende]. Der Bereich ist farbig hinterlegt
+    // und läuft zu den Enden hin blass aus; ein Punkt zeigt, wo du gerade stehst.
+    const row = (ico, col, lbl, have, goal, unit, kind, sub, z) => {
       const over = kind === "max" && have > goal;
       const r = E("div", "n-row" + (over ? " over" : "") + (sub ? " sub" : "")); r.style.setProperty("--nc", col);
       if (!sub) r.innerHTML = `<span class="n-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${NICO[ico]}</svg></span>`;
       const t = E("div", "n-t"), top = E("div", "n-top");
       const rest = goal - have;
-      const txt = kind === "max" ? fnum(have) + " von max. " + fnum(goal) + " " + unit : fnum(have) + " / " + fnum(goal) + " " + unit + (isToday && rest > 0 && kind === "min" ? " · noch " + fnum(Math.round(rest)) : "");
+      let txt = kind === "max" ? fnum(have) + " von max. " + fnum(goal) + " " + unit : fnum(have) + " / " + fnum(goal) + " " + unit + (isToday && rest > 0 && kind === "min" ? " · noch " + fnum(Math.round(rest)) : "");
+      if (z) txt = fnum(Math.round(have)) + " " + unit + " · gut: " + (z[1] <= 0 ? "bis " + fnum(z[2]) : z[2] >= z[4] ? "ab " + fnum(z[1]) : fnum(z[1]) + "–" + fnum(z[2]));
       top.append(E("b", "", lbl), E("span", "", txt));
-      const tr = E("div", "n-track"), f = E("i"); f.style.width = Math.min(100, goal ? (have / goal) * 100 : 0) + "%"; tr.appendChild(f);
+      const tr = E("div", "n-track" + (z ? " zone" : "")), f = E("i");
+      if (z) {
+        const p = (v) => Math.max(0, Math.min(100, (v / z[4]) * 100)).toFixed(1) + "%";
+        const inZ = have >= z[1] && have <= z[2], nah = have >= z[0] && have <= z[3];
+        r.classList.add(inZ ? "z-gut" : nah ? "z-nah" : "z-weg");
+        tr.style.setProperty("--zone", `linear-gradient(90deg, transparent ${p(z[0])}, var(--zc) ${p(z[1])}, var(--zc) ${p(z[2])}, transparent ${p(z[3])})`);
+        f.style.width = p(have);
+        tr.appendChild(f); const dot = E("b", "n-dot"); dot.style.left = p(have); tr.appendChild(dot);
+      } else { f.style.width = Math.min(100, goal ? (have / goal) * 100 : 0) + "%"; tr.appendChild(f); }
       t.append(top, tr); r.appendChild(t); return r;
     };
     const grp = (name) => E("div", "n-grp", name);
     const fett = sum("fett_g"), ges = sum("fett_ges_g");
     body.append(
       grp("Aufbauen"),
-      row("eiweiss", "var(--c2)", "Eiweiß", pr, base.p, "g", "min"),
-      row("ballast", "var(--c4)", "Ballaststoffe", sum("ballast_g"), fibMin, "g", "min"),
+      row("eiweiss", "var(--c2)", "Eiweiß", pr, base.p, "g", "min", false, [100, 120, 160, 185, 190]), // 1,6–2,2 g/kg
+      row("ballast", "var(--c4)", "Ballaststoffe", sum("ballast_g"), fibMin, "g", "min", false, [20, 30, 60, 60, 60]), // DGE: mind. 30 g, nach oben offen
       grp("Energie"),
       row("kcal", "var(--c1)", "Energie", kc, base.kcal, "kcal"),
       row("kh", "color-mix(in srgb, var(--c1) 45%, #d9a23a)", "Kohlenhydrate", sum("kh_g"), base.kh, "g"),
-      row("fett", "var(--c3)", "Fett", fett, base.f, "g"),
+      row("fett", "var(--c3)", "Fett", fett, base.f, "g", "", false, [45, 60, 80, 95, 110]), // mind. ~0,8 g/kg, 25–35 % der kcal
       row("", "var(--c3)", "davon ungesättigt", Math.max(0, Math.round((fett - ges) * 10) / 10), base.f - satMax, "g", "", true),
       grp("Begrenzen"),
-      row("zucker", "var(--muted)", "Zucker", sum("zucker_g"), sugMax, "g", "max"),
-      row("ges", "var(--muted)", "Gesättigte Fette", ges, satMax, "g", "max"),
+      row("zucker", "var(--muted)", "Zucker", sum("zucker_g"), sugMax, "g", "max", false, [0, 0, 25, 50, 70]), // WHO: ideal unter 25 g, max. 50 g
+      row("ges", "var(--muted)", "Gesättigte Fette", ges, satMax, "g", "max", false, [0, 0, Math.round(satMax * 0.7), satMax, Math.round(satMax * 1.4)]), // höchstens 10 % der kcal
     );
     const ok = Math.max(0, base.kcal - kc), op = Math.max(0, base.p - pr);
     const ohne = eat.length && eat.some((r) => r.kcal != null && r.kh_g == null) ? " Bei manchen Einträgen fehlen Kohlenhydrate und Fett, die zählen dort noch nicht mit." : "";
