@@ -709,10 +709,18 @@ function pickSuggestion(list, i) {
   if (f.sets && f.sets.length && !(editing && editing.rows)) {
     const box = (list.closest("[data-ueb]") || form).querySelector(".sets");
     box.querySelectorAll("[data-set]").forEach((el) => el.replaceWith());
-    box.querySelector(".add-set").insertAdjacentHTML("beforebegin", f.sets.map(setRowHTML).join(""));
+    box.querySelector(".set-head").insertAdjacentHTML("afterend", f.sets.map((x, k) => setRowHTML(x, k)).join(""));
+    uebKopf(box.closest("[data-ueb]"));
   }
 }
 
+// Kraft: Tippen einer Zahl hakt den Satz ab, Kopfzeile läuft mit
+document.addEventListener("input", (e) => {
+  const b = e.target.closest && e.target.closest("[data-ueb]"); if (!b) return;
+  const row = e.target.closest("[data-set]");
+  if (row && (e.target.name === "wdh" || e.target.name === "dauer_s")) { const an = !!e.target.value; row.classList.toggle("on", an); $("[data-ok]", row).setAttribute("aria-pressed", an); }
+  uebKopf(b);
+});
 document.addEventListener("focusin", (e) => { if (e.target.dataset && e.target.dataset.suggest) showSuggestions(e.target); });
 document.addEventListener("input", (e) => { if (e.target.dataset && e.target.dataset.suggest) showSuggestions(e.target); });
 document.addEventListener("click", (e) => {
@@ -739,25 +747,54 @@ function fieldHTML(f, value) {
   return `<label class="${cls}"><span>${f.label}</span><input type="${type}" name="${f.name}" id="${id}" value="${esc(val)}"${mode}${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ""}${f.required ? " required" : ""}${f.suggest ? ` data-suggest="${f.suggest}" autocomplete="off"` : ""}></label>${f.suggest ? `<div class="combo-list" data-for="${f.name}" hidden></div>` : ""}`;
 }
 
-function setRowHTML(r = {}, i = 0) {
-  return `<div class="set-row" data-set>
+// Kraft eintragen (Wunsch 02.12., Variante B): jede Übung ist eine aufklappbare Zeile, Sätze werden abgehakt.
+// Spaltennamen nur einmal, „Sek.“ nur bei Halteübungen (Umschalter je Übung).
+function setRowHTML(r = {}, i = 0, ziel = "") {
+  const on = r.wdh != null && r.wdh !== "" || r.dauer_s != null && r.dauer_s !== "";
+  return `<div class="set-row${on ? " on" : ""}" data-set>
     <span class="set-no">${i + 1}</span>
-    <label class="field"><span>Wdh.</span><input inputmode="numeric" type="number" name="wdh" value="${r.wdh ?? ""}"></label>
-    <label class="field"><span>kg</span><input inputmode="decimal" type="text" name="gewicht_kg" value="${r.gewicht_kg ?? ""}"></label>
-    <label class="field"><span>Sek.</span><input inputmode="numeric" type="number" name="dauer_s" value="${r.dauer_s ?? ""}"></label>
-    <button type="button" class="icon-btn" data-remove-set aria-label="Satz entfernen">✕</button>
+    <label class="field s-wdh"><input inputmode="numeric" type="number" name="wdh" value="${r.wdh ?? ""}" placeholder="${esc(ziel)}" aria-label="Wiederholungen Satz ${i + 1}"></label>
+    <label class="field s-sek"><input inputmode="numeric" type="number" name="dauer_s" value="${r.dauer_s ?? ""}" aria-label="Sekunden Satz ${i + 1}"></label>
+    <label class="field"><input inputmode="decimal" type="text" name="gewicht_kg" value="${r.gewicht_kg ?? ""}" aria-label="Gewicht Satz ${i + 1}"></label>
+    <button type="button" class="set-ok" data-ok aria-pressed="${on}" aria-label="Satz ${i + 1} abhaken">✓</button>
   </div>`;
 }
 
 function renumberSets(scope) { $$("[data-set] .set-no", scope).forEach((el, i) => (el.textContent = i + 1)); }
 
-function uebBlockHTML(f, name, sets, i) {
-  return `<div class="ueb-block" data-ueb>
-    ${i ? `<div class="ueb-head"><span class="label">Übung ${i + 1}</span><button type="button" class="icon-btn" data-remove-ueb aria-label="Übung entfernen">✕</button></div>` : ""}
-    ${fieldHTML(f, name).replace(' id="f-uebung"', i ? ` id="f-uebung-${i}"` : ' id="f-uebung"')}
-    <div class="sets"><p class="label">Sätze <span class="muted small">(bei Halteübungen Sek. statt Wdh.)</span></p>${sets.map(setRowHTML).join("")}
-      <button type="button" class="btn ghost small-btn add-set">+ Satz</button></div>
+const istHalte = (name, sets) => sets.some((x) => x.dauer_s != null && x.dauer_s !== "") || (!!name && (cache.kraft || []).some((r) => r.uebung === name && r.dauer_s != null && r.wdh == null));
+function uebBlockHTML(f, name, sets, i, offen = true, ziel = "") {
+  const sek = istHalte(name, sets);
+  return `<div class="ueb-block${offen ? "" : " zu"}${sek ? " mit-sek" : ""}${name ? " hat-name" : ""}" data-ueb data-ziel="${esc(ziel)}">
+    <button type="button" class="ueb-sum" data-toggle-ueb aria-expanded="${offen}">${window.TBExIcon ? window.TBExIcon(name || "") : ""}<b class="ueb-name"></b><span class="ueb-st"></span>${CHEV("down")}</button>
+    <div class="ueb-body">
+      ${fieldHTML(f, name).replace(' id="f-uebung"', ` id="f-uebung-${i}"`)}
+      <div class="sets"><div class="set-head"><span></span><span class="s-wdh">Wdh.</span><span class="s-sek">Sek.</span><span>kg</span><span></span></div>${sets.map((x, k) => setRowHTML(x, k, ziel)).join("")}
+        <div class="set-tools"><button type="button" class="btn ghost small-btn add-set">+ Satz</button><button type="button" class="btn ghost small-btn" data-sek>${sek ? "Wdh. statt Sek." : "Sek. statt Wdh."}</button>${i ? `<button type="button" class="btn ghost small-btn" data-remove-ueb>Übung entfernen</button>` : ""}</div></div>
+    </div>
   </div>`;
+}
+
+// Kopfzeile einer Übung: Name + Stand („2 / 3“, „✓ 3 × 10 · 60 kg“ oder das Ziel)
+function uebKopf(block) {
+  const name = $('[name="uebung"]', block).value.trim();
+  const rows = $$("[data-set]", block), on = rows.filter((r) => r.classList.contains("on"));
+  const sek = block.classList.contains("mit-sek");
+  const val = (r) => { const i = $(sek ? '[name="dauer_s"]' : '[name="wdh"]', r); return i.value || i.placeholder; };
+  const basis = on.length ? on : rows;
+  const kgs = [...new Set(basis.map((r) => $('[name="gewicht_kg"]', r).value.trim()).filter(Boolean))];
+  const reps = basis.map(val).filter(Boolean);
+  const wdh = reps.length ? (new Set(reps).size === 1 ? reps.length + " × " + reps[0] : reps.join("/")) + (sek ? " s" : "") : rows.length + " Sätze";
+  const kgT = kgs.length ? " · " + (kgs.length === 1 ? kgs[0] : kgs[0] + "–" + kgs[kgs.length - 1]) + " kg" : "";
+  const fertig = rows.length > 0 && on.length === rows.length;
+  block.classList.toggle("fertig", fertig);
+  $(".ueb-name", block).textContent = name || "Neue Übung";
+  $(".ueb-st", block).textContent = fertig ? "✓ " + wdh + kgT : on.length ? on.length + " / " + rows.length : wdh + kgT;
+}
+function uebKoepfe() { $$("[data-ueb]").forEach(uebKopf); }
+function oeffneUeb(block) {
+  $$("[data-ueb]").forEach((b) => { const auf = b === block; b.classList.toggle("zu", !auf); $("[data-toggle-ueb]", b).setAttribute("aria-expanded", auf); });
+  if (block) setTimeout(() => block.scrollIntoView({ block: "nearest", behavior: "smooth" }), 30);
 }
 
 function openForm(table, rows = null, preset = null) {
@@ -774,7 +811,7 @@ function openForm(table, rows = null, preset = null) {
     if (t.sets && f.name === "uebung") return (rows ? "" : `<details class="diktat"${preset ? "" : " open"}><summary class="fold-row">Diktieren oder einfügen ${CHEV("down")}</summary>
       <label class="field"><textarea name="diktat_text" rows="4" placeholder="z. B. Bankdrücken 3 mal 55, 9 mal 45, 3 mal 55. Kniebeuge 10 mal 50 …"></textarea></label>
       <button type="button" class="btn ghost small-btn" id="diktat-mic" hidden>🎤 Sprechen</button>
-      <button type="button" class="btn small-btn" id="diktat-go">Übernehmen</button><p class="small" data-diktat-msg></p></details>`) + `<div class="uebungen">${preset ? preset.map((p, i) => uebBlockHTML(f, p.u, [0, 1, 2].map(() => ({ gewicht_kg: p.w ?? "" })), i)).join("") : uebBlockHTML(f, base.uebung, rows || [{}, {}, {}], 0)}</div>${rows ? "" : `<button type="button" class="btn ghost small-btn" id="add-ueb">+ Weitere Übung</button>`}`;
+      <button type="button" class="btn small-btn" id="diktat-go">Übernehmen</button><p class="small" data-diktat-msg></p></details>`) + `<div class="uebungen">${preset ? preset.map((p, i) => uebBlockHTML(f, p.u, [0, 1, 2].map(() => ({ gewicht_kg: p.w ?? "" })), i, i === 0, p.a ?? "")).join("") : uebBlockHTML(f, base.uebung, rows || [{}, {}, {}], 0)}</div>${rows ? "" : `<button type="button" class="btn ghost small-btn" id="add-ueb">+ Weitere Übung</button>`}`;
     if (!f.extra) return fieldHTML(f, base[f.name]);
     if (f !== extras[0]) return "";
     const open = extras.some((x) => base[x.name] != null && base[x.name] !== "");
@@ -783,6 +820,7 @@ function openForm(table, rows = null, preset = null) {
   if (table === "koerper") html = `<p class="muted small form-hint">Am vergleichbarsten: einmal pro Woche, morgens nach der Toilette, vor Essen und Trinken, barfuß. Leere Felder einfach frei lassen.</p>` + html;
   if (rows) html += `<button type="button" class="btn danger" id="delete-entry">Eintrag löschen</button>`;
   $("#entry-fields").innerHTML = html;
+  if (t.sets) uebKoepfe();
   if (table === "ernaehrung" && window.TBFood) window.TBFood.attach($("#entry-form"), db);
   $("#entry-msg").textContent = "";
   if (!dlg.open) dlg.showModal();
@@ -811,8 +849,25 @@ dlg.addEventListener("click", async (e) => {
   if (addSet) {
     const box = addSet.closest(".sets"), rows = $$("[data-set]", box);
     const last = rows[rows.length - 1];
-    const prev = last ? { wdh: $('[name="wdh"]', last).value, gewicht_kg: $('[name="gewicht_kg"]', last).value, dauer_s: $('[name="dauer_s"]', last).value } : {};
-    addSet.insertAdjacentHTML("beforebegin", setRowHTML(prev, rows.length));
+    const prev = last ? { gewicht_kg: $('[name="gewicht_kg"]', last).value } : {};
+    const block = addSet.closest("[data-ueb]");
+    (last || $(".set-head", box)).insertAdjacentHTML("afterend", setRowHTML(prev, rows.length, block.dataset.ziel || (last && ($('[name="wdh"]', last).value || $('[name="wdh"]', last).placeholder)) || ""));
+    uebKopf(block);
+    return;
+  }
+  const tog = e.target.closest("[data-toggle-ueb]");
+  if (tog) { const b = tog.closest("[data-ueb]"); return oeffneUeb(b.classList.contains("zu") ? b : null); }
+  const sekB = e.target.closest("[data-sek]");
+  if (sekB) { const b = sekB.closest("[data-ueb]"), on = b.classList.toggle("mit-sek"); sekB.textContent = on ? "Wdh. statt Sek." : "Sek. statt Wdh."; uebKopf(b); return; }
+  const ok = e.target.closest("[data-ok]");
+  if (ok) {
+    const row = ok.closest("[data-set]"), b = row.closest("[data-ueb]"), an = !row.classList.contains("on");
+    const inp = $(b.classList.contains("mit-sek") ? '[name="dauer_s"]' : '[name="wdh"]', row);
+    if (an && !inp.value && inp.placeholder) inp.value = inp.placeholder;
+    if (an && !inp.value) return inp.focus(); // ohne Zahl kein Haken: erst eintippen
+    row.classList.toggle("on", an); ok.setAttribute("aria-pressed", an); uebKopf(b);
+    // Übung fertig: zuklappen und die nächste offene aufmachen
+    if (an && b.classList.contains("fertig") && $$("[data-ueb]").length > 1) setTimeout(() => oeffneUeb($$("[data-ueb]").find((x) => !x.classList.contains("fertig")) || null), 350);
     return;
   }
   const rm = e.target.closest("[data-remove-set]");
@@ -820,8 +875,8 @@ dlg.addEventListener("click", async (e) => {
   if (e.target.closest("#add-ueb")) {
     const list = $(".uebungen"), n = $$("[data-ueb]", list).length;
     list.insertAdjacentHTML("beforeend", uebBlockHTML(TABLES.kraft.fields.find((f) => f.name === "uebung"), "", [{}, {}, {}], n));
+    uebKopf(list.lastElementChild); oeffneUeb(list.lastElementChild);
     const inp = list.lastElementChild.querySelector('[name="uebung"]');
-    inp.scrollIntoView({ block: "center", behavior: "smooth" });
     setTimeout(() => inp.focus(), 0); // erst nach dem Klick, sonst schließt der Klick die Vorschläge gleich wieder
     return;
   }
@@ -833,7 +888,8 @@ dlg.addEventListener("click", async (e) => {
     const r = window.TBDiktat.parse($('[name="diktat_text"]', box).value, known);
     if (!r.uebungen.length) { msg.textContent = "Keine Übung mit Sätzen erkannt. Nenn die Übung und die Sätze, z. B. „Kniebeuge 10 mal 50“."; return; }
     const f = TABLES.kraft.fields.find((x) => x.name === "uebung");
-    $(".uebungen").innerHTML = r.uebungen.map((u, i) => uebBlockHTML(f, u.u, u.sets, i)).join("");
+    $(".uebungen").innerHTML = r.uebungen.map((u, i) => uebBlockHTML(f, u.u, u.sets, i, i === 0)).join("");
+    uebKoepfe();
     const n = r.uebungen.reduce((s, u) => s + u.sets.length, 0);
     msg.textContent = `${r.uebungen.length} ${r.uebungen.length === 1 ? "Übung" : "Übungen"} mit ${n} Sätzen übernommen, bitte unten kurz prüfen.`
       + (r.ohneSaetze.length ? ` Ohne Sätze: ${r.ohneSaetze.join(", ")}.` : "")
@@ -843,7 +899,7 @@ dlg.addEventListener("click", async (e) => {
     return;
   }
   const rmU = e.target.closest("[data-remove-ueb]");
-  if (rmU) { rmU.closest("[data-ueb]").remove(); $$("[data-ueb] .ueb-head .label").forEach((el, i) => (el.textContent = `Übung ${i + 2}`)); return; }
+  if (rmU) { rmU.closest("[data-ueb]").remove(); return; }
   if (e.target.closest("#delete-entry")) {
     if (!confirmDelete()) return;
     const { table, rows } = editing;
@@ -901,15 +957,17 @@ $("#entry-form").addEventListener("submit", async (e) => {
     const sets = [];
     for (const [bi, block] of $$("[data-ueb]", form).entries()) {
       const uebung = $('[name="uebung"]', block).value.trim();
-      const bs = $$("[data-set]", block).map((row) => ({
+      const hakenDa = $$("[data-set].on", form).length > 0;
+      const bs = $$("[data-set]", block).filter((row) => !hakenDa || row.classList.contains("on")).map((row) => ({
         wdh: row.querySelector('[name="wdh"]').value, gewicht_kg: row.querySelector('[name="gewicht_kg"]').value, dauer_s: row.querySelector('[name="dauer_s"]').value,
       })).filter((s) => s.wdh || s.gewicht_kg || s.dauer_s);
       if (!uebung && !bs.length && bi > 0) continue; // leere weitere Übung einfach ignorieren
       if (!uebung) { msg.textContent = bi ? `Bitte bei Übung ${bi + 1} den Namen ausfüllen.` : "Bitte „Übung“ ausfüllen."; return; }
+      if (!bs.length && hakenDa) continue; // Übung heute nicht gemacht
       if (!bs.length) { msg.textContent = `Bitte bei „${uebung}“ mindestens einen Satz ausfüllen.`; return; }
       bs.forEach((s, i) => sets.push({ ...rec, uebung, satz: i + 1, wdh: s.wdh ? Number(s.wdh) : null, gewicht_kg: s.gewicht_kg ? Number(String(s.gewicht_kg).replace(",", ".")) : null, dauer_s: s.dauer_s ? Number(s.dauer_s) : null }));
     }
-    if (!sets.length) { msg.textContent = "Bitte mindestens einen Satz ausfüllen."; return; }
+    if (!sets.length) { msg.textContent = "Bitte mindestens einen Satz abhaken."; return; }
     ({ error } = await db.from(table).insert(sets));
     if (!error && rows) ({ error } = await db.from(table).delete().in("id", rows.map((r) => r.id)));
   } else if (rows) {
