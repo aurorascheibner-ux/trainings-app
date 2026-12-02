@@ -429,10 +429,10 @@
 
   // ---------- Zyklus ----------
   const PHASE_INFO = {
-    Periode: { titel: "Periode", stark: ["Lockeres Bouldern und Technik", "Mobility und Dehnen", "Ruhige, kurze Läufe"], achte: ["Energie ist oft niedriger", "Intensität nach Gefühl wählen", "Genug trinken und eisenreich essen"], essen: "Eisenreich essen (Linsen, Haferflocken, Fleisch) mit Vitamin C dazu. Magnesium am Abend kann bei Krämpfen helfen.", tipp: "Bewegung ja, Druck nein." },
-    Follikelphase: { titel: "Follikel", stark: ["Projekte und Maximalversuche (Zeit für 7b)", "Schwere Sätze und neue Bestgewichte", "Intervalle, du erholst dich schneller"], achte: ["Genug essen, damit die Kraft ankommt", "Nicht alles in eine Woche packen"], essen: "Kohlenhydrate rund um harte Einheiten, damit Power da ist.", tipp: "Jetzt die harten Boulder probieren." },
-    Eisprung: { titel: "Eisprung", stark: ["Kraft und Power oft am höchsten", "Dynamische Züge und Maximalkraft"], achte: ["Bänder können lockerer sein", "Gründlich aufwärmen, Sprünge kontrolliert landen"], essen: "Normal weiter, Protein über den Tag verteilt.", tipp: "Power ja, aber erst sauber aufwärmen." },
-    Lutealphase: { titel: "Luteal", stark: ["Volumen und Ausdauer", "Technik und Wiederholen von Bekanntem", "Lockere Läufe nach Puls"], achte: ["Ruhepuls und Temperatur sind höher, gleiche Pace fühlt sich härter an", "Mehr Pausen, gegen Ende sinkt die Energie oft"], essen: "Der Körper verbraucht etwas mehr: Protein eher am oberen Ende, mehr trinken. Mehr Hunger ist normal.", tipp: "Pace nach Puls statt nach Uhr, Volumen statt Maximalversuche." },
+    Periode: { titel: "Periode", stark: ["Normal nach Plan, wenn du dich gut fühlst", "Bei Krämpfen oder Müdigkeit: halten statt steigern"], achte: ["Energie ist oft niedriger", "Intensität nach Gefühl wählen", "Genug trinken und eisenreich essen"], essen: "Eisenreich essen (Linsen, Haferflocken, Fleisch) mit Vitamin C dazu. Magnesium am Abend kann bei Krämpfen helfen.", tipp: "Steigern nach Befinden, nicht nach Kalender." },
+    Follikelphase: { titel: "Follikel", stark: ["Normal nach Plan", "Du erholst dich oft etwas schneller"], achte: ["Genug essen, damit die Kraft ankommt", "Nicht alles in eine Woche packen"], essen: "Kohlenhydrate rund um harte Einheiten, damit Power da ist.", tipp: "Steigern, wenn du dich gut fühlst." },
+    Eisprung: { titel: "Eisprung", stark: ["Normal nach Plan", "Gründlich aufwärmen"], achte: ["Bänder können lockerer sein", "Gründlich aufwärmen, Sprünge kontrolliert landen"], essen: "Normal weiter, Protein über den Tag verteilt.", tipp: "Steigern, wenn du dich gut fühlst." },
+    Lutealphase: { titel: "Luteal", stark: ["Normal nach Plan, auch schwer", "Läufe nach Puls"], achte: ["Ruhepuls und Temperatur sind höher, gleiche Pace fühlt sich härter an", "Mehr Pausen, gegen Ende sinkt die Energie oft"], essen: "Der Körper verbraucht etwas mehr: Protein eher am oberen Ende, mehr trinken. Mehr Hunger ist normal.", tipp: "Steigern ist erlaubt, wenn du dich gut fühlst. Pace nach Puls." },
   };
   // ---------- Zyklus: deine Form in dieser Phase (eigene Zahlen) ----------
   function formKarte(parent) {
@@ -954,10 +954,10 @@
   // ---------- Heute: Zyklus-Uhr als Punktekranz ----------
   const KURZ = { Periode: "Periode", Follikelphase: "Follikel", Eisprung: "Eisprung", Lutealphase: "Luteal" };
   const UHR_TIPP = {
-    Periode: ["Nach Gefühl: Technik, locker, kurz", "Auf Erhaltung, eisenreich", "Weniger Energie ist normal"],
-    Follikelphase: ["Schwer heben, Projekte", "Normal nach Plan", "Viel Energie, schnelle Erholung"],
-    Eisprung: ["Power hoch, gründlich aufwärmen", "Normal, Eiweiß verteilen", "Bänder etwas lockerer"],
-    Lutealphase: ["Volumen und Technik, Läufe nach Puls", "Etwa 150 kcal mehr", "Mehr Hunger und Wasser sind normal"],
+    Periode: ["Normal, nach Befinden", "Auf Erhaltung, eisenreich", "Weniger Energie ist normal"],
+    Follikelphase: ["Normal nach Plan", "Normal nach Plan", "Viel Energie, schnelle Erholung"],
+    Eisprung: ["Normal, gründlich aufwärmen", "Normal, Eiweiß verteilen", "Bänder etwas lockerer"],
+    Lutealphase: ["Normal nach Plan, Läufe nach Puls", "Etwa 150 kcal mehr", "Mehr Hunger und Wasser sind normal"],
   };
   function heuteUhr(el, cache) {
     if (!el) return;

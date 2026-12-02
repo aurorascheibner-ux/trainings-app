@@ -1043,6 +1043,10 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 .r-in:focus-within { outline: 2px solid var(--hi); outline-offset: 1px; }
 .r-in span { color: var(--muted); font-size: .8rem; }
 .r-set.zuviel .r-in:first-of-type { box-shadow: 0 0 0 2px #e5484d inset; }
+.r-save { margin-top: 14px; }
+.r-msg { margin: 6px 0 0; font-size: .85rem; color: var(--muted); text-align: center; }
+.r-liste { margin-top: 4px; }
+.r-liste .entry { cursor: pointer; }
 .r-warn { margin: -2px 0 2px 54px; font-size: .78rem; color: #e5484d; font-weight: 700; }
 .r-schmerz { display: grid; gap: 4px; margin: 10px 0 6px; }
 .r-s-head { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 700; color: var(--muted); }
