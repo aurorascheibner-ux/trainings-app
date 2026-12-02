@@ -413,6 +413,8 @@ const setText = (r) => r.dauer_s != null && r.wdh == null
   ? `${r.dauer_s} s${r.gewicht_kg ? ` @ ${fmtNum(r.gewicht_kg, 1)} kg` : ""}`
   : `${r.wdh ?? "?"}×${r.gewicht_kg != null ? ` ${fmtNum(r.gewicht_kg, 1)} kg` : ""}`;
 
+// „300 g“ / „0,5 kg“ → Gramm, sonst null (für die Bewertung pro 100 g)
+function gramm(m) { const x = String(m || "").replace(",", ".").match(/([\d.]+)\s*(kg|g)\b/i); return x ? Number(x[1]) * (x[2].toLowerCase() === "kg" ? 1000 : 1) : null; }
 function itemsFor(table) {
   const rows = cache[table] || [];
   const t = TABLES[table];
@@ -423,7 +425,8 @@ function itemsFor(table) {
       note: g.notiz,
     }));
   }
-  return rows.map((r) => ({ key: r.id, date: r[t.dateField], title: t.title(r), sub: t.sub(r), note: r.notiz }));
+  return rows.map((r) => ({ key: r.id, date: r[t.dateField], title: t.title(r), sub: t.sub(r), note: r.notiz,
+    tags: table === "ernaehrung" && window.TBNaehrTags ? window.TBNaehrTags({ kcal: r.kcal, p: r.protein_g, zucker: r.zucker_g, fett: r.fett_g, ges: r.fett_ges_g, ballast: r.ballast_g }, gramm(r.menge)) : "" }));
 }
 
 function renderList(el, view, table = VIEW_TABLES[view][0]) {
@@ -462,7 +465,7 @@ function renderList(el, view, table = VIEW_TABLES[view][0]) {
     const head = heads && it.date !== lastDate ? `<h3 class="day">${esc(fmtDate(it.date))}${sumTxt(it.date)}</h3>` : "";
     lastDate = it.date;
     return `${head}<button type="button" class="glass entry" data-edit="${table}" data-key="${esc(it.key)}">
-      <span class="entry-main"><strong>${esc(it.title)}</strong>${it.sub ? `<span class="muted small">${esc(it.sub)}</span>` : ""}${it.note ? `<span class="note small">${esc(it.note)}</span>` : ""}</span>
+      <span class="entry-main"><strong>${esc(it.title)}</strong>${it.sub ? `<span class="muted small">${esc(it.sub)}</span>` : ""}${it.tags || ""}${it.note ? `<span class="note small">${esc(it.note)}</span>` : ""}</span>
       ${CHEV()}</button>`;
   }).join("");
   const moreBtn = cut ? `<button type="button" class="fold-row more-btn" data-more="${table}">Ältere Einträge · ${days.length - 7} ${days.length - 7 === 1 ? "Tag" : "Tage"} ${CHEV("down")}</button>` : "";

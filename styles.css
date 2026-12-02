@@ -1110,3 +1110,12 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 .v-reha { flex: 1 1 100%; display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; padding: 8px 12px; border-radius: 10px; background: #f0883e; color: #1a1a1a; font-weight: 700; font-size: .88rem; text-decoration: none; }
 .v-reha .chv { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; }
 .reha .v-reha { display: none; }
+
+/* Bewertung je Lebensmittel (02.12.): kleine Schildchen, grün = gut, gelb = Achtung, rot = viel davon */
+.nt-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.nt { font-size: .68rem; font-weight: 700; line-height: 1; padding: 4px 7px; border-radius: 999px; white-space: nowrap; }
+.nt.gut { background: color-mix(in srgb, #2f9e5f 18%, transparent); color: color-mix(in srgb, #2f9e5f 80%, var(--text)); }
+.nt.ok { background: color-mix(in srgb, #2f9e5f 9%, transparent); color: color-mix(in srgb, #2f9e5f 60%, var(--text)); }
+.nt.achtung { background: color-mix(in srgb, #e0a020 20%, transparent); color: color-mix(in srgb, #b07800 75%, var(--text)); }
+.nt.schlecht { background: color-mix(in srgb, #d0503a 16%, transparent); color: color-mix(in srgb, #d0503a 85%, var(--text)); }
+.off-item .nt-tags { margin-top: 5px; }
