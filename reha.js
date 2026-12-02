@@ -21,6 +21,11 @@
   let db = null, cache = {}, el = null, plan = null, log = [], ok = true, edit = false, busy = false, tag = null;
   const schmerzOffen = {}; // Schmerz, der vor dem ersten Satz eingestellt wurde (je Übung)
   const entwurf = {};      // eingetippte Werte für noch nicht abgehakte Sätze („Übung|Tag|Satz“)
+  // Abhaken merkt sich die Sätze nur, gespeichert wird mit dem Knopf „Speichern“ (Wunsch 02.12.)
+  const haken = new Set(), weg = new Set(); // neu abgehakt / gespeicherte Sätze wieder abgewählt („Übung|Tag|Satz“)
+  let geaendert = false, gespeichertMsg = "";
+  const key = (u, d, satz) => `${u.id}|${d}|${satz}`;
+  const istHaken = (u, d, satz, gesp) => gesp ? !weg.has(key(u, d, satz)) : haken.has(key(u, d, satz));
 
   async function load() {
     const p = await db.from("reha_uebung").select("*").order("sort", { ascending: true });
@@ -56,14 +61,14 @@
   function uebungHTML(u) {
     const done = saetzeAm(u, tag), n = Math.max(u.saetze || 3, done.length);
     const vkg = vorschlagKg(u);
-    const schmerz = done.find((r) => r.schmerz != null)?.schmerz ?? schmerzOffen[u.id] ?? null;
+    const schmerz = schmerzOffen[`${u.id}|${tag}`] ?? done.find((r) => r.schmerz != null)?.schmerz ?? null;
     const rows = Array.from({ length: n }, (_, i) => {
-      const r = done.find((x) => x.satz === i + 1);
+      const r = done.find((x) => x.satz === i + 1), an = istHaken(u, tag, i + 1, !!r);
       const e = entwurf[`${u.id}|${tag}|${i + 1}`];
-      const kg = r ? r.gewicht_kg : e ? e.kg : vkg, s = r ? r.dauer_s : e ? e.s : u.dauer_s;
+      const kg = e ? e.kg : r ? r.gewicht_kg : vkg, s = e ? e.s : r ? r.dauer_s : u.dauer_s;
       const zuviel = u.max_kg != null && num(kg) != null && num(kg) > Number(u.max_kg);
-      return `<div class="r-set${r ? " on" : ""}${zuviel ? " zuviel" : ""}" data-r-set="${i + 1}" data-u="${esc(u.id)}">
-        <button type="button" class="r-chk" data-r-chk aria-pressed="${!!r}" aria-label="Satz ${i + 1} ${r ? "erledigt, antippen zum Zurücknehmen" : "abhaken"}">${r ? "✓" : i + 1}</button>
+      return `<div class="r-set${an ? " on" : ""}${zuviel ? " zuviel" : ""}" data-r-set="${i + 1}" data-u="${esc(u.id)}">
+        <button type="button" class="r-chk" data-r-chk aria-pressed="${an}" aria-label="Satz ${i + 1} ${an ? "erledigt, antippen zum Zurücknehmen" : "abhaken"}">${an ? "✓" : i + 1}</button>
         <label class="r-in"><input type="text" inputmode="decimal" data-r-kg value="${esc(de(kg))}" aria-label="Gewicht Satz ${i + 1}"><span>kg</span></label>
         <label class="r-in"><input type="number" inputmode="numeric" data-r-s value="${esc(s ?? "")}" aria-label="Sekunden Satz ${i + 1}"><span>s</span></label>
       </div>${zuviel ? `<p class="r-warn">Über der Physio-Grenze von ${de(u.max_kg)} kg.</p>` : ""}`;
@@ -136,10 +141,38 @@
         <div class="p-week">Diese Woche ${dots(Math.min(n, PRO_WOCHE_MAX), PRO_WOCHE_MAX)} <span>${n} von ${esc(pro)}</span>${heuteFertig ? '<span class="r-ok">Heute erledigt ✓</span>' : ""}</div>
         <label class="r-tag"><span>Tag</span><input type="date" data-r-tag value="${esc(tag)}" max="${t}"></label>
         ${edit ? editHTML() : aktiv.length ? aktiv.map(uebungHTML).join("") : `<p class="c-note">Keine aktive Übung. Über „Bearbeiten“ anlegen.</p>`}
+        ${!edit && aktiv.length ? speichernHTML(aktiv) : ""}
       </div>
-      ${plan.some((u) => log.some((r) => r.uebung_id === u.id || r.uebung === u.name)) ? `<div class="glass c-card"><h3 class="c-title">Verlauf</h3>${plan.map(verlaufHTML).join("")}</div>` : ""}`;
+      ${plan.some((u) => log.some((r) => r.uebung_id === u.id || r.uebung === u.name)) ? `<div class="glass c-card"><h3 class="c-title">Verlauf</h3>${plan.map(verlaufHTML).join("")}</div>` : ""}
+      ${listeHTML()}`;
   }
   const draw = () => { if (el) el.innerHTML = html(); };
+
+  // Knopf „Speichern“: ohne Häkchen gelten alle Sätze als gemacht
+  function speichernHTML(aktiv) {
+    const gesp = aktiv.some((u) => saetzeAm(u, tag).length);
+    const txt = busy ? "Speichert …" : geaendert || !gesp ? (gesp ? "Änderungen speichern" : "Reha speichern") : "Gespeichert ✓";
+    return `<button type="button" class="btn wide-btn r-save" data-r-speichern${!geaendert && gesp || busy ? " disabled" : ""}>${txt}</button>
+      ${gespeichertMsg ? `<p class="r-msg">${esc(gespeichertMsg)}</p>` : ""}`;
+  }
+
+  // Liste der Reha-Tage wie bei den anderen Sportarten (Wunsch 02.12.)
+  function listeHTML() {
+    const tage = [...new Set(log.map((r) => r.datum))].sort().reverse().slice(0, 14);
+    if (!tage.length) return "";
+    const zeile = (d) => {
+      const proU = new Map();
+      log.filter((r) => r.datum === d).forEach((r) => { const k = r.uebung_id || r.uebung; (proU.get(k) || proU.set(k, []).get(k)).push(r); });
+      return [...proU.values()].map((rs) => {
+        const kg = Math.max(...rs.map((r) => Number(r.gewicht_kg) || 0)), s = Math.max(...rs.map((r) => Number(r.dauer_s) || 0));
+        const sch = rs.find((r) => r.schmerz != null)?.schmerz;
+        const sub = [`${rs.length} × ${s ? s + " s" : "?"}`, kg ? de(kg) + " kg" : "", sch != null ? "Schmerz " + sch : ""].filter(Boolean).join(" · ");
+        return `<button type="button" class="glass entry" data-r-tag-wahl="${esc(d)}"><span class="entry-main"><strong>${esc(rs[0].uebung)}</strong><span class="muted small">${esc(sub)}</span></span>${window.CHEV ? window.CHEV() : ""}</button>`;
+      }).join("");
+    };
+    const fd = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+    return `<div class="entries r-liste">${tage.map((d) => `<h3 class="day">${esc(fd(d))}</h3>${zeile(d)}`).join("")}</div>`;
+  }
 
   async function render(target, client, c) {
     el = target || document.querySelector("[data-reha]"); cache = c || {};
@@ -158,51 +191,65 @@
   const plU = (id) => plan.find((u) => String(u.id) === String(id));
   const leseSatz = (row) => ({ kg: num(row.querySelector("[data-r-kg]").value), s: num(row.querySelector("[data-r-s]").value) });
 
-  async function toggleSatz(row) {
-    if (busy) return; busy = true;
+  // Abhaken: nur merken, gespeichert wird mit „Speichern“
+  function toggleSatz(row) {
+    const u = plU(row.dataset.u), satz = +row.dataset.rSet, k = key(u, tag, satz);
+    const gesp = saetzeAm(u, tag).some((r) => r.satz === satz);
+    if (gesp) weg.has(k) ? weg.delete(k) : weg.add(k);
+    else haken.has(k) ? haken.delete(k) : haken.add(k);
+    merkeWerte(row); geaendert = true; gespeichertMsg = ""; draw();
+  }
+  const merkeWerte = (row) => { const u = plU(row.dataset.u); entwurf[key(u, tag, +row.dataset.rSet)] = leseSatz(row); };
+
+  async function speichern() {
+    if (busy) return; busy = true; draw();
+    let fehler = 0, n = 0;
     try {
-      const u = plU(row.dataset.u), satz = +row.dataset.rSet;
-      const vorh = saetzeAm(u, tag).find((r) => r.satz === satz);
-      if (vorh) {
-        const r = await db.from("reha_log").delete().eq("id", vorh.id);
-        if (r.error) { console.error(r.error); return; }
-        log = log.filter((x) => x.id !== vorh.id);
-      } else {
-        const { kg, s } = leseSatz(row);
-        const schmerz = saetzeAm(u, tag).find((r) => r.schmerz != null)?.schmerz ?? schmerzOffen[u.id] ?? null;
-        const rec = { datum: tag, uebung_id: u.id, uebung: u.name, satz, gewicht_kg: kg, dauer_s: s, schmerz };
-        const r = await db.from("reha_log").insert(rec).select().single();
-        if (r.error) { console.error(r.error); return; }
-        log.unshift(r.data || { id: "tmp" + Date.now(), ...rec });
+      const aktiv = plan.filter((u) => u.aktiv);
+      const keinHaken = aktiv.every((u) => !saetzeAm(u, tag).length && ![...haken].some((k) => k.startsWith(u.id + "|" + tag + "|")));
+      for (const u of aktiv) {
+        const done = saetzeAm(u, tag), sz = Math.max(u.saetze || 3, done.length);
+        const schmerz = schmerzOffen[`${u.id}|${tag}`] ?? done.find((r) => r.schmerz != null)?.schmerz ?? null;
+        for (let satz = 1; satz <= sz; satz++) {
+          const k = key(u, tag, satz), vorh = done.find((r) => r.satz === satz);
+          const an = keinHaken || istHaken(u, tag, satz, !!vorh);
+          const e = entwurf[k] || {}, kg = e.kg !== undefined ? e.kg : vorh ? vorh.gewicht_kg : vorschlagKg(u), s = e.s !== undefined ? e.s : vorh ? vorh.dauer_s : u.dauer_s;
+          if (vorh && !an) {
+            const r = await db.from("reha_log").delete().eq("id", vorh.id);
+            if (r.error) { console.error(r.error); fehler++; continue; }
+            log = log.filter((x) => x.id !== vorh.id);
+          } else if (vorh) {
+            const rec = { gewicht_kg: kg, dauer_s: s, schmerz };
+            const r = await db.from("reha_log").update(rec).eq("id", vorh.id);
+            if (r.error) { console.error(r.error); fehler++; continue; }
+            Object.assign(vorh, rec); n++;
+          } else if (an) {
+            const rec = { datum: tag, uebung_id: u.id, uebung: u.name, satz, gewicht_kg: kg, dauer_s: s, schmerz };
+            const r = await db.from("reha_log").insert(rec).select().single();
+            if (r.error) { console.error(r.error); fehler++; continue; }
+            log.unshift(r.data || { id: "tmp" + Date.now() + satz, ...rec }); n++;
+          }
+          haken.delete(k); weg.delete(k); delete entwurf[k];
+        }
       }
-      chip(); draw();
-    } finally { busy = false; }
+      log.sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
+      geaendert = fehler > 0;
+      gespeichertMsg = fehler ? "Speichern hat nicht ganz geklappt. Bitte noch mal tippen." : n ? `${n} ${n === 1 ? "Satz" : "Sätze"} gespeichert.` : "Gespeichert.";
+    } finally { busy = false; chip(); draw(); }
   }
 
-  async function aendereSatz(row) {
-    const u = plU(row.dataset.u), satz = +row.dataset.rSet;
-    const vorh = saetzeAm(u, tag).find((r) => r.satz === satz);
-    const { kg, s } = leseSatz(row);
-    if (!vorh) entwurf[`${u.id}|${tag}|${satz}`] = { kg, s };
-    if (vorh) {
-      const r = await db.from("reha_log").update({ gewicht_kg: kg, dauer_s: s }).eq("id", vorh.id);
-      if (r.error) { console.error(r.error); return; }
-      vorh.gewicht_kg = kg; vorh.dauer_s = s;
-    }
+  function aendereSatz(row) {
+    const u = plU(row.dataset.u), kg = leseSatz(row).kg;
+    merkeWerte(row); geaendert = true; gespeichertMsg = "";
     const zuviel = u.max_kg != null && kg != null && kg > Number(u.max_kg);
-    if (zuviel !== row.classList.contains("zuviel")) draw();
+    if (zuviel !== row.classList.contains("zuviel")) draw(); else refreshKnopf();
   }
+  const refreshKnopf = () => { const b = el && el.querySelector("[data-r-speichern]"); if (b) { b.disabled = false; b.textContent = plan.filter((u) => u.aktiv).some((u) => saetzeAm(u, tag).length) ? "Änderungen speichern" : "Reha speichern"; } };
 
-  async function setzeSchmerz(input) {
-    const u = plU(input.closest("[data-r-ueb]").dataset.rUeb), v = +input.value;
-    schmerzOffen[u.id] = v;
-    const ids = saetzeAm(u, tag).map((r) => r.id);
-    if (ids.length) {
-      const r = await db.from("reha_log").update({ schmerz: v }).in("id", ids);
-      if (r.error) { console.error(r.error); return; }
-      saetzeAm(u, tag).forEach((x) => (x.schmerz = v));
-    }
-    draw();
+  function setzeSchmerz(input) {
+    const u = plU(input.closest("[data-r-ueb]").dataset.rUeb);
+    schmerzOffen[`${u.id}|${tag}`] = +input.value; geaendert = true; gespeichertMsg = "";
+    refreshKnopf();
   }
 
   async function speichereEdit() {
@@ -220,6 +267,9 @@
     if (!el || !el.contains(e.target)) return;
     const chk = e.target.closest("[data-r-chk]");
     if (chk) return toggleSatz(chk.closest("[data-r-set]"));
+    if (e.target.closest("[data-r-speichern]")) return speichern();
+    const wahl = e.target.closest("[data-r-tag-wahl]");
+    if (wahl) { tag = wahl.dataset.rTagWahl; gespeichertMsg = ""; draw(); return el.querySelector(".reha")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     if (e.target.closest("[data-r-edit]")) { if (edit) await speichereEdit(); edit = !edit; return draw(); }
     if (e.target.closest("[data-r-save]")) { await speichereEdit(); edit = false; return draw(); }
     if (e.target.closest("[data-r-add]")) {
@@ -233,7 +283,7 @@
     if (!el || !el.contains(e.target)) return;
     if (e.target.matches("[data-r-kg], [data-r-s]")) return aendereSatz(e.target.closest("[data-r-set]"));
     if (e.target.matches("[data-r-schmerz]")) return setzeSchmerz(e.target);
-    if (e.target.matches("[data-r-tag]")) { tag = e.target.value || iso(Date.now()); return draw(); }
+    if (e.target.matches("[data-r-tag]")) { tag = e.target.value || iso(Date.now()); gespeichertMsg = ""; return draw(); }
   });
   // Schmerz-Wert schon beim Schieben anzeigen
   document.addEventListener("input", (e) => {
