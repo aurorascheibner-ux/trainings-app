@@ -296,7 +296,10 @@ main { max-width: 560px; margin: 0 auto; }
 .uebungen { flex: 1 1 100%; display: grid; gap: 8px; }
 .ueb-block { display: grid; gap: 10px; border: 1px solid rgb(var(--w) / .16); border-radius: 16px; padding: 4px 12px; }
 .ueb-block:not(.zu) { padding-bottom: 12px; border-color: color-mix(in srgb, var(--hi) 55%, transparent); border-width: 2px; }
+.ueb-block[style*="--uh"] { background: hsl(var(--uh) 70% 60% / .13); border-color: hsl(var(--uh) 55% 50% / .35); }
+.ueb-block[style*="--uh"]:not(.zu) { border-color: hsl(var(--uh) 55% 45% / .7); }
 .ueb-block.fertig { background: color-mix(in srgb, var(--hi) 10%, transparent); }
+.ueb-block.fertig[style*="--uh"] { background: hsl(var(--uh) 70% 60% / .07); }
 .ueb-block.zu .ueb-body { display: none; }
 .ueb-body { display: grid; gap: 10px; }
 .ueb-block.hat-name .ueb-body > .field { display: none; } /* Name steht schon in der Kopfzeile */

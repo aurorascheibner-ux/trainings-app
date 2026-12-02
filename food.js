@@ -4,6 +4,9 @@
 // An Open Food Facts geht nur das Suchwort bzw. die Strichcode-Nummer, keine persönlichen Daten.
 
 (function () {
+  // Neue Suche von Open Food Facts (02.12.): schnell, beliebteste Produkte zuerst. Liefert nur kcal/Eiweiß aus dem Nutri-Score,
+  // alle Nährwerte holt die App erst beim Antippen (PRODUCT). Die alte cgi-Suche bleibt als Ersatz.
+  const SUCHE = "https://search.openfoodfacts.org/search";
   const SEARCH = "https://de.openfoodfacts.org/cgi/search.pl";
   const SEARCH2 = "https://world.openfoodfacts.org/cgi/search.pl";
   const PRODUCT = "https://world.openfoodfacts.org/api/v2/product/";
@@ -35,6 +38,16 @@
       kh: num(n.carbohydrates_100g), zucker: num(n.sugars_100g), fett: num(n.fat_100g), ges: num(n["saturated-fat_100g"]), ballast: num(n.fiber_100g),
       portion: num(p.serving_quantity),
     };
+  }
+  // Treffer der neuen Suche: Name, Marke, kcal und Eiweiß (aus den Nutri-Score-Daten), Rest kommt beim Antippen
+  function simpleHit(h) {
+    const c = (h.nutriscore_data && h.nutriscore_data.components) || {};
+    const val = (arr, id) => { const x = (arr || []).find((y) => y.id === id); return x ? num(x.value) : null; };
+    const kj = val(c.negative, "energy");
+    const brands = (Array.isArray(h.brands) ? h.brands : String(h.brands || "").split(",")).map((b) => String(b).replace(/^[a-z]{2}:/, "").trim()).filter(Boolean);
+    const x = simple({ code: h.code, product_name: h.product_name, product_name_de: h.product_name_de, brands: brands.join(","), quantity: h.quantity, serving_quantity: h.serving_quantity });
+    x.kcal = kj != null ? Math.round(kj / 4.184) : null; x.p = val(c.positive, "proteins"); x.teil = true;
+    return x;
   }
   // Zeile aus „Meine Lebensmittel“ ↔ einfache Werte
   const fromRow = (r) => ({ id: r.id, mine: true, code: r.code || "", name: r.name, brand: r.marke || "", menge: "", kcal: num(r.kcal), p: num(r.protein_g), kh: num(r.kh_g),
@@ -99,12 +112,12 @@
     if (q.length < 2) { hideList(); status("Oder tippen, dann kommen Produkte dazu."); return; }
     const local = localMatches(q);
     // Open Food Facts nur, wenn lokal nichts passt (sonst per Knopf), und erst nach einer Tipp-Pause: dort sind nur ~10 Suchen pro Minute erlaubt
-    const auto = q.length >= 3 && !local.length && !cache.has(q.toLowerCase());
+    const auto = q.length >= 3 && !cache.has(q.toLowerCase());
     if (cache.has(q.toLowerCase())) return show(local, cache.get(q.toLowerCase()), false);
     if (local.length) show(local, [], auto ? "loading" : q.length >= 3 ? "button" : false);
     else if (q.length < 3) { hideList(); status(""); }
     else { hideList(); status("Suche Markenprodukte …"); }
-    if (auto) timer = setTimeout(() => search(q), 1200);
+    if (auto) timer = setTimeout(() => search(q), 600);
   }
 
   async function search(q) {
@@ -114,13 +127,19 @@
     if (!list) {
       status("Suche Produkte …");
       try {
-        const qs = `?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=8&sort_by=unique_scans_n&fields=${FIELDS}`;
-        // Genau eine Anfrage; die Server wechseln sich ab, falls einer gerade überlastet ist
-        const host = (useAlt = !useAlt) ? SEARCH2 : SEARCH;
-        const r = await fetch(host + qs);
-        if (!r.ok) throw new Error(r.status);
-        const j = await r.json();
-        list = (j.products || []).map(simple).filter((x) => x.kcal != null);
+        try {
+          const r = await fetch(`${SUCHE}?q=${encodeURIComponent(q)}&page_size=12&sort_by=-unique_scans_n&langs=de&fields=code,product_name,product_name_de,brands,quantity,serving_quantity,nutriscore_data`);
+          if (!r.ok) throw new Error(r.status);
+          const j = await r.json();
+          list = (j.hits || []).filter((h) => h.code && (h.product_name_de || h.product_name)).map(simpleHit).slice(0, 10);
+        } catch {
+          // Ersatz: alte Suche (oft überlastet)
+          const qs = `?search_terms=${encodeURIComponent(q)}&search_simple=1&json=1&page_size=8&sort_by=unique_scans_n&fields=${FIELDS}`;
+          const r = await fetch(((useAlt = !useAlt) ? SEARCH2 : SEARCH) + qs);
+          if (!r.ok) throw new Error(r.status);
+          const j = await r.json();
+          list = (j.products || []).map(simple).filter((x) => x.kcal != null);
+        }
         cache.set(q.toLowerCase(), list);
       } catch {
         lastQ = "";
@@ -137,7 +156,7 @@
   }
   function offFailed(nothing) {
     const box = form.querySelector("[data-off-list]");
-    box.insertAdjacentHTML("beforeend", `<p class="muted small off-note">Open Food Facts (Markenprodukte) antwortet gerade nicht, der Dienst ist oft überlastet.</p>
+    box.insertAdjacentHTML("beforeend", `<p class="muted small off-note">Open Food Facts (Markenprodukte) antwortet gerade nicht.</p>
       <button type="button" class="btn ghost small-btn" data-off-search>Nochmal bei Open Food Facts suchen</button>`);
     box.hidden = false;
     if (nothing) status("Nichts in deinen Lebensmitteln oder den Grundnahrungsmitteln gefunden.");
@@ -152,7 +171,7 @@
     box._items = all;
     const tag = (x) => x.mine ? '<span class="off-mine">Deins</span> ' : x.basis ? '<span class="off-basis">Basis</span> ' : "";
     box.innerHTML = all.map((x, i) => `<button type="button" class="off-item" data-off-i="${i}">
-      <strong>${tag(x)}${esc(x.name)}</strong><span class="muted small">${esc([x.menge, `${de(x.kcal)} kcal`, x.p != null && `${de(x.p, 1)} g Eiweiß`].filter(Boolean).join(" · "))} pro 100 g</span></button>`).join("")
+      <strong>${tag(x)}${esc(x.name)}</strong><span class="muted small">${esc(x.kcal == null ? [x.menge, "Werte beim Antippen"].filter(Boolean).join(" · ") : [x.menge, `${de(x.kcal)} kcal`, x.p != null && `${de(x.p, 1)} g Eiweiß`].filter(Boolean).join(" · ") + " pro 100 g")}</span></button>`).join("")
       + (offState === "button" ? `<button type="button" class="btn ghost small-btn" data-off-search>Markenprodukte bei Open Food Facts suchen</button>` : "");
     box.hidden = !all.length && offState !== "button";
   }
@@ -217,6 +236,7 @@
       `<label class="field ${cls}"><span>${label}</span><input type="text" name="nl_${name}" value="${esc(val)}"${mode}></label>`;
     box.innerHTML = `<p class="small"><strong>Neues Lebensmittel</strong><br><span class="muted">Trag ab, was auf der Packung steht, immer <b>pro 100 g</b>. Danach findet die App es bei der Suche und beim Scannen sofort.</span></p>
       <label class="btn ghost small-btn nl-photo"><svg class="ico" aria-hidden="true"><use href="#i-scan"/></svg> Nährwerte fotografieren<input type="file" accept="image/*" capture="environment" data-nl-photo hidden></label>
+      <p class="muted small nl-tipp">Tipp: Nur die Tabelle, gerade und ohne Glanz. Packung glatt drücken.</p>
       <div class="more-grid">
         ${field("name", "Name", pre.name || form.elements.lebensmittel.value.trim(), "full", "")}
         ${field("brand", "Marke (optional)", pre.brand || "", "half", "")}
@@ -243,15 +263,53 @@
       document.head.appendChild(sc);
     }));
   }
-  // Foto verkleinern und in Graustufen, damit es schneller und sicherer erkannt wird
-  async function prepImage(img, size) {
-    const k = Math.min(1, size / Math.max(img.width, img.height)); // große Handyfotos verkleinern: schneller, Schrift in guter Größe
+  // Foto aufbereiten (Wunsch 02.12.: Erkennung besser): Größe so, dass die Schrift gut lesbar ist, Graustufen,
+  // Kontrast strecken und je nach Variante schwarz-weiß machen (Schwelle je Umgebung, gegen Spiegelungen und Schatten).
+  function prepImage(img, size, art = "sw") {
+    const k = Math.min(2, size / Math.max(img.width, img.height)); // kleine Fotos vergrößern, große verkleinern
     const c = document.createElement("canvas");
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    const g = c.getContext("2d");
-    g.filter = "grayscale(1)";
-    g.drawImage(img, 0, 0, c.width, c.height);
+    const W = (c.width = Math.round(img.width * k)), H = (c.height = Math.round(img.height * k));
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    g.drawImage(img, 0, 0, W, H);
+    const id = g.getImageData(0, 0, W, H), d = id.data, N = W * H, L = new Float32Array(N);
+    for (let i = 0; i < N; i++) L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+    // Kontrast strecken: 2 % dunkelste → schwarz, 2 % hellste → weiß
+    const hist = new Uint32Array(256); for (let i = 0; i < N; i++) hist[L[i] | 0]++;
+    let lo = 0, hi = 255, acc = 0; while (lo < 254 && (acc += hist[lo]) < N * 0.02) lo++;
+    acc = 0; while (hi > lo + 1 && (acc += hist[hi]) < N * 0.02) hi--;
+    for (let i = 0; i < N; i++) L[i] = Math.max(0, Math.min(255, ((L[i] - lo) * 255) / (hi - lo)));
+    let out = L;
+    if (art === "sw") {
+      // erst leicht weichzeichnen (3×3), sonst wird Bildrauschen zu schwarzen Punkten
+      const M = new Float32Array(N);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < H && xx >= 0 && xx < W) { s += L[yy * W + xx]; n++; } } M[y * W + x] = s / n; }
+      L.set(M);
+      // Schwelle je Umgebung (Mittelwert in einem Fenster über ein Summenbild): gleicht Schatten und Glanz aus
+      const S = new Float64Array((W + 1) * (H + 1));
+      for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += L[y * W + x]; S[(y + 1) * (W + 1) + x + 1] = S[y * (W + 1) + x + 1] + row; } }
+      const r = Math.max(8, Math.round(Math.min(W, H) / 24)), B = new Uint8ClampedArray(N);
+      let dark = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const x0 = Math.max(0, x - r), y0 = Math.max(0, y - r), x1 = Math.min(W, x + r + 1), y1 = Math.min(H, y + r + 1);
+        const m = (S[y1 * (W + 1) + x1] - S[y0 * (W + 1) + x1] - S[y1 * (W + 1) + x0] + S[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+        const v = L[y * W + x] < m - 22 ? 0 : 255; B[y * W + x] = v; if (!v) dark++;
+      }
+      if (dark > N * 0.5) for (let i = 0; i < N; i++) B[i] = 255 - B[i]; // helle Schrift auf dunklem Grund: umdrehen
+      out = B;
+    }
+    for (let i = 0; i < N; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = out[i]; d[i * 4 + 3] = 255; }
+    g.putImageData(id, 0, 0);
     return c;
+  }
+  // Wie glaubwürdig ist ein Ergebnis? Mehr Werte und kcal, die zu den Nährwerten passen, zählen mehr.
+  function punkte(r) {
+    let p = Object.keys(r).length;
+    if (r.kcal != null && r.fett != null && r.kh != null && r.p != null) {
+      const est = 9 * r.fett + 4 * r.kh + 4 * r.p + 2 * (r.ballast || 0);
+      p += Math.abs(r.kcal - est) <= Math.max(10, est * 0.08) ? 2 : -1;
+    }
+    return p;
   }
   // Text einer Nährwerttabelle → Werte pro 100 g (erste Zahl nach dem Namen = Spalte „pro 100 g“)
   function parseLabel(text) {
@@ -283,7 +341,7 @@
     const kc = [];
     for (const l of lines.map(fix)) {
       for (const m of l.matchAll(/(\d{2,4}(?:[.,]\d)?)\s*k\s*cal/gi)) kc.push(Math.round(n(m[1])));
-      for (const m of l.matchAll(/\d{2,4}\s*k\s*[jJ\]]\s*[\/|]\s*(\d{2,3})\b/g)) kc.push(Math.round(n(m[1]))); // „1590 kJ / 380“
+      for (const m of l.matchAll(/\d{2,4}\s*k\s*[jJ\])]{0,2}\s*[\/|]\s*(\d{2,3})\b/gi)) kc.push(Math.round(n(m[1]))); // „1590 kJ / 380“
       if (!kc.length) for (const m of l.matchAll(/(\d{2,4}(?:[.,]\d)?)\s*k\s*j/gi)) kc.push(Math.round(n(m[1]) / 4.184));
     }
     for (let i = 0; i < lines.length; i++) {
@@ -297,14 +355,35 @@
         break;
       }
     }
-    // kcal: erste Zahl, außer die Makros passen klar besser zu einer anderen (z. B. Portionsspalte zuerst gelesen)
+    // Verlorenes Komma reparieren („6,5 g“ als „65“ gelesen): für jede ganze Zahl ab 10 auch das Zehntel ausprobieren
+    // und die Kombination nehmen, die in sich stimmig ist und am besten zu einer gelesenen kcal-Zahl passt.
     const good = kc.filter((v) => v >= 1 && v <= 950);
+    const keys = ["fett", "ges", "kh", "zucker", "ballast", "p"].filter((k) => out[k] != null);
+    const opts = keys.map((k) => (Number.isInteger(out[k]) && out[k] >= 10 ? [out[k], out[k] / 10] : [out[k]]));
+    let bestC = null, bestE = Infinity;
+    const total = opts.reduce((a, o) => a * o.length, 1);
+    for (let i = 0; i < total; i++) {
+      const v = {}; let r = i, geaendert = 0;
+      keys.forEach((k, j) => { const o = opts[j]; v[k] = o[r % o.length]; if (r % o.length) geaendert++; r = Math.floor(r / o.length); });
+      if (v.ges != null && v.fett != null && v.ges > v.fett) continue;
+      if (v.zucker != null && v.kh != null && v.zucker > v.kh) continue;
+      if ((v.fett || 0) + (v.kh || 0) + (v.p || 0) + (v.ballast || 0) > 100) continue;
+      if (good.length && 9 * (v.fett || 0) + 4 * (v.kh || 0) + 4 * (v.p || 0) + 2 * (v.ballast || 0) > Math.max(...good) * 1.15) continue; // mehr Energie als drauf steht
+      let e = geaendert * 0.03;
+      if (good.length && v.fett != null && v.kh != null && v.p != null) {
+        const est = 9 * v.fett + 4 * v.kh + 4 * v.p + 2 * (v.ballast || 0);
+        e += Math.min(...good.map((g, gi) => Math.abs(g - est) / Math.max(est, 40) + gi * 0.05));
+      }
+      if (e < bestE) { bestE = e; bestC = v; }
+    }
+    if (bestC) Object.assign(out, bestC);
+    // kcal: erste gelesene Zahl, außer die Nährwerte passen klar besser zu einer anderen (z. B. Portionsspalte zuerst gelesen)
     if (good.length) {
       out.kcal = good[0];
       if (out.fett != null && out.kh != null && out.p != null) {
         const est = 9 * out.fett + 4 * out.kh + 4 * out.p + 2 * (out.ballast || 0);
-        out.kcal = good.reduce((a, b) => (Math.abs(b - est) < Math.abs(a - est) ? b : a));
-        if (Math.abs(out.kcal - est) > est * 0.3) out.kcal = Math.round(est); // gelesene Zahl passt gar nicht: aus den Nährwerten rechnen
+        const d = (g) => Math.abs(g - est) / Math.max(est, 40);
+        if (d(good[0]) > 0.2) out.kcal = good.reduce((a, b) => (d(b) < d(a) ? b : a));
       }
     }
     // Plausibilität: Teilmengen dürfen nicht größer sein als das Ganze
@@ -321,12 +400,16 @@
       await loadTess();
       const img = await createImageBitmap(file);
       const w = await window.Tesseract.createWorker("deu");
-      await w.setParameters({ tessedit_pageseg_mode: "3" }); // automatische Aufteilung, klappt bei Tabellen besser
-      // Erst normal groß; wenn wenig erkannt wird (z. B. sehr nah fotografiert), noch einmal kleiner versuchen
-      for (const size of [1600, 1000, 700]) {
-        const r = parseLabel((await w.recognize(await prepImage(img, size))).data.text || "");
-        if (Object.keys(r).length > Object.keys(v).length) v = r;
-        if (Object.keys(v).length >= 5) break;
+      // Mehrere Versuche (aufbereitet, Größe, Tabellen-Modus); der glaubwürdigste gewinnt. Früh aufhören, wenn alles passt.
+      const VERSUCHE = [["grau", 1000, "6"], ["sw", 1200, "6"], ["grau", 1400, "6"], ["grau", 800, "4"], ["sw", 1600, "6"]];
+      let best = -1;
+      for (const [i, [art, size, psm]] of VERSUCHE.entries()) {
+        msg.textContent = `Lese die Tabelle … (Versuch ${i + 1} von ${VERSUCHE.length})`;
+        await w.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: "1" });
+        const r = parseLabel((await w.recognize(prepImage(img, size, art))).data.text || "");
+        const pk = punkte(r);
+        if (pk > best) { best = pk; v = r; }
+        if (Object.keys(v).length >= 7 && pk >= 9) break;
       }
       await w.terminate();
     } catch {
@@ -342,7 +425,7 @@
     }
     msg.textContent = found
       ? `${found} von ${NUTRI.length} Werten erkannt (markiert). Bitte kurz mit der Packung vergleichen.`
-      : "Keine Werte erkannt. Fotografier die Tabelle möglichst gerade und hell, oder tipp die Werte ab.";
+      : "Keine Werte erkannt. Fotografier nur die Tabelle, gerade, nah und ohne Spiegelung (z. B. neben dem Fenster statt unter der Lampe), oder tipp die Werte ab.";
   }
 
   async function saveNew() {
@@ -372,11 +455,12 @@
   }
 
   // ---------- Strichcode ----------
-  async function lookup(code) {
+  async function lookup(code, ausSuche) {
     await loadOwn();
     const mine = own.find((o) => o.code && o.code === code);
     if (mine) { pick(mine); status("Aus deinen Lebensmitteln übernommen."); return; }
-    status("Suche Strichcode " + code + " …");
+    hideList();
+    status(ausSuche ? "Lade Nährwerte …" : "Suche Strichcode " + code + " …");
     try {
       const r = await fetch(`${PRODUCT}${encodeURIComponent(code)}.json?fields=${FIELDS}`);
       const j = await r.json();
@@ -484,7 +568,7 @@
   });
   document.addEventListener("click", (e) => {
     const it = e.target.closest("[data-off-i]");
-    if (it) { const box = it.closest("[data-off-list]"); return pick(box._items[Number(it.dataset.offI)]); }
+    if (it) { const box = it.closest("[data-off-list]"), x = box._items[Number(it.dataset.offI)]; return x.teil ? lookup(x.code, x) : pick(x); }
     if (e.target.closest("[data-off-search]")) {
       const q = form.elements.lebensmittel.value.trim(); lastQ = "";
       e.target.closest("[data-off-search]").remove();
