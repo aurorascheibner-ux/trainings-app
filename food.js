@@ -47,8 +47,36 @@
     const brands = (Array.isArray(h.brands) ? h.brands : String(h.brands || "").split(",")).map((b) => String(b).replace(/^[a-z]{2}:/, "").trim()).filter(Boolean);
     const x = simple({ code: h.code, product_name: h.product_name, product_name_de: h.product_name_de, brands: brands.join(","), quantity: h.quantity, serving_quantity: h.serving_quantity });
     x.kcal = kj != null ? Math.round(kj / 4.184) : null; x.p = val(c.positive, "proteins"); x.teil = true;
+    x.zucker = val(c.negative, "sugars"); x.ges = val(c.negative, "saturated_fat"); x.ballast = val(c.positive, "fiber");
     return x;
   }
+  // ---------- Bewertung je Lebensmittel (Wunsch 02.12.): kleine farbige Schildchen ----------
+  // Grenzen pro 100 g nach der britischen Lebensmittel-Ampel (FSA) und den EU-Angaben „Eiweißquelle“/„ballaststoffreich“.
+  // x: Werte für „gramm“ Gramm (oder pro 100 g, wenn gramm fehlt). Ohne Grammzahl wird über den Energieanteil geschätzt.
+  function bewertung(x, gramm) {
+    const k = gramm > 0 ? 100 / gramm : 1, v = (n) => (x[n] == null ? null : Number(x[n]) * k);
+    const kcal = v("kcal"), p = v("p"), z = v("zucker"), f = v("fett"), g = v("ges"), b = v("ballast");
+    const out = [];
+    const ePct = (gr, f4) => (kcal > 0 && gr != null ? (gr * f4 * 100) / kcal : null);
+    const pE = ePct(p, 4);
+    if (pE != null && pE >= 20) out.push(["gut", "viel Eiweiß"]); else if (pE != null && pE >= 12) out.push(["ok", "Eiweißquelle"]);
+    if (gramm > 0 || gramm === undefined) {
+      if (b != null && b >= 6) out.push(["gut", "ballaststoffreich"]); else if (b != null && b >= 3) out.push(["ok", "Ballaststoffe"]);
+      if (z != null && z > 22.5) out.push(["schlecht", "viel Zucker"]); else if (z != null && z > 12) out.push(["achtung", "etwas Zucker"]);
+      if (g != null && g > 5) out.push(["schlecht", "viel gesättigte Fette"]);
+      else if (f != null && f > 17.5) out.push(["achtung", "viel Fett"]);
+    } else if (kcal > 0) {
+      // Menge ohne Gramm („1 Schüssel“): nach Anteil an der Energie bzw. pro 100 kcal
+      const b100 = b != null ? (b * 100) / kcal : null, zE = ePct(z, 4), gE = ePct(g, 9), fE = ePct(f, 9);
+      if (b100 != null && b100 >= 3) out.push(["gut", "ballaststoffreich"]); else if (b100 != null && b100 >= 1.5) out.push(["ok", "Ballaststoffe"]);
+      if (zE != null && zE >= 45) out.push(["schlecht", "viel Zucker"]); else if (zE != null && zE >= 25) out.push(["achtung", "etwas Zucker"]);
+      if (gE != null && gE >= 15) out.push(["schlecht", "viel gesättigte Fette"]); else if (fE != null && fE >= 50) out.push(["achtung", "viel Fett"]);
+    }
+    return out;
+  }
+  const tagsHTML = (x, gramm) => { const t = bewertung(x, gramm); return t.length ? `<span class="nt-tags">${t.map(([c, l]) => `<span class="nt ${c}">${l}</span>`).join("")}</span>` : ""; };
+  window.TBNaehrTags = tagsHTML;
+  // Treffer der neuen Suche: auch Zucker, gesättigte Fette und Ballaststoffe stehen in den Nutri-Score-Daten
   // Zeile aus „Meine Lebensmittel“ ↔ einfache Werte
   const fromRow = (r) => ({ id: r.id, mine: true, code: r.code || "", name: r.name, brand: r.marke || "", menge: "", kcal: num(r.kcal), p: num(r.protein_g), kh: num(r.kh_g),
     zucker: num(r.zucker_g), fett: num(r.fett_g), ges: num(r.fett_ges_g), ballast: num(r.ballast_g), portion: num(r.portion_g), anzahl: r.anzahl || 0 });
@@ -171,7 +199,7 @@
     box._items = all;
     const tag = (x) => x.mine ? '<span class="off-mine">Deins</span> ' : x.basis ? '<span class="off-basis">Basis</span> ' : "";
     box.innerHTML = all.map((x, i) => `<button type="button" class="off-item" data-off-i="${i}">
-      <strong>${tag(x)}${esc(x.name)}</strong><span class="muted small">${esc(x.kcal == null ? [x.menge, "Werte beim Antippen"].filter(Boolean).join(" · ") : [x.menge, `${de(x.kcal)} kcal`, x.p != null && `${de(x.p, 1)} g Eiweiß`].filter(Boolean).join(" · ") + " pro 100 g")}</span></button>`).join("")
+      <strong>${tag(x)}${esc(x.name)}</strong><span class="muted small">${esc(x.kcal == null ? [x.menge, "Werte beim Antippen"].filter(Boolean).join(" · ") : [x.menge, `${de(x.kcal)} kcal`, x.p != null && `${de(x.p, 1)} g Eiweiß`].filter(Boolean).join(" · ") + " pro 100 g")}</span>${tagsHTML(x)}</button>`).join("")
       + (offState === "button" ? `<button type="button" class="btn ghost small-btn" data-off-search>Markenprodukte bei Open Food Facts suchen</button>` : "");
     box.hidden = !all.length && offState !== "button";
   }
@@ -187,7 +215,7 @@
     const list = form.querySelector('.combo-list[data-for="lebensmittel"]'); if (list) list.hidden = true;
     const g = x.portion && x.portion > 0 && x.portion < 2000 ? Math.round(x.portion) : 100;
     const box = form.querySelector("[data-off-pick]");
-    box.innerHTML = `<p class="small"><strong>${esc(x.name)}</strong><br><span class="muted">pro 100 g: ${[`${de(x.kcal)} kcal`, x.p != null && `${de(x.p, 1)} g Eiweiß`, x.kh != null && `${de(x.kh, 1)} g KH`, x.fett != null && `${de(x.fett, 1)} g Fett`].filter(Boolean).join(" · ")}</span></p>
+    box.innerHTML = `<p class="small"><strong>${esc(x.name)}</strong><br><span class="muted">pro 100 g: ${[`${de(x.kcal)} kcal`, x.p != null && `${de(x.p, 1)} g Eiweiß`, x.kh != null && `${de(x.kh, 1)} g KH`, x.fett != null && `${de(x.fett, 1)} g Fett`].filter(Boolean).join(" · ")}</span>${tagsHTML(x)}</p>
       <label class="field"><span>Wie viel Gramm?</span><input type="text" inputmode="decimal" name="off_gramm" value="${g}"></label>
       <p class="muted small">${x.mine ? "Werte aus deinen Lebensmitteln." : x.basis ? "Richtwerte für das Grundnahrungsmittel." : "Werte von Open Food Facts."}</p>`;
     box.hidden = false;
