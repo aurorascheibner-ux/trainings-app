@@ -762,10 +762,19 @@ function setRowHTML(r = {}, i = 0, ziel = "") {
 
 function renumberSets(scope) { $$("[data-set] .set-no", scope).forEach((el, i) => (el.textContent = i + 1)); }
 
+// Jede Übung hat immer dieselbe blasse Farbe (Wunsch 02.12.), damit man sich beim Eintragen orientiert
+const UEB_FARBE = { "Bankdrücken": 22, "Kniebeugen": 140, "Klimmzug": 205, "Beine anziehen im Liegestütz": 275, "Rumänisches Kreuzheben": 95, "Ausfallschritt": 170, "Trizeps-Dips": 330 };
+function uebFarbe(name) {
+  if (!name) return null;
+  if (UEB_FARBE[name] != null) return UEB_FARBE[name];
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
 const istHalte = (name, sets) => sets.some((x) => x.dauer_s != null && x.dauer_s !== "") || (!!name && (cache.kraft || []).some((r) => r.uebung === name && r.dauer_s != null && r.wdh == null));
 function uebBlockHTML(f, name, sets, i, offen = true, ziel = "") {
   const sek = istHalte(name, sets);
-  return `<div class="ueb-block${offen ? "" : " zu"}${sek ? " mit-sek" : ""}${name ? " hat-name" : ""}" data-ueb data-ziel="${esc(ziel)}">
+  const hue = uebFarbe(name);
+  return `<div class="ueb-block${offen ? "" : " zu"}${sek ? " mit-sek" : ""}${name ? " hat-name" : ""}" data-ueb data-ziel="${esc(ziel)}"${hue != null ? ` style="--uh:${hue}"` : ""}>
     <button type="button" class="ueb-sum" data-toggle-ueb aria-expanded="${offen}">${window.TBExIcon ? window.TBExIcon(name || "") : ""}<b class="ueb-name"></b><span class="ueb-st"></span>${CHEV("down")}</button>
     <div class="ueb-body">
       ${fieldHTML(f, name).replace(' id="f-uebung"', ` id="f-uebung-${i}"`)}
@@ -789,6 +798,7 @@ function uebKopf(block) {
   const fertig = rows.length > 0 && on.length === rows.length;
   block.classList.toggle("fertig", fertig);
   $(".ueb-name", block).textContent = name || "Neue Übung";
+  const hue = uebFarbe(name); if (hue != null) block.style.setProperty("--uh", hue); else block.style.removeProperty("--uh");
   $(".ueb-st", block).textContent = fertig ? "✓ " + wdh + kgT : on.length ? on.length + " / " + rows.length : wdh + kgT;
 }
 function uebKoepfe() { $$("[data-ueb]").forEach(uebKopf); }
@@ -802,7 +812,7 @@ function openForm(table, rows = null, preset = null) {
   editing = { table, rows };
   $("#entry-picker").hidden = true;
   $(".sheet-actions").hidden = false;
-  $("#entry-title").textContent = `${t.label} ${rows ? "bearbeiten" : "eintragen"}`;
+  $("#entry-title").textContent = `${table === "kraft" ? "Training" : t.label} ${rows ? "bearbeiten" : "eintragen"}`; // „Training eintragen“ (Wunsch 02.12.)
   const base = rows ? rows[0] : { [t.dateField]: today(), zweck: "freizeit", status: "krank" };
   // Zusätzliche Nährwerte zum Aufklappen, damit das Formular kurz bleibt
   const extras = t.fields.filter((f) => f.extra);

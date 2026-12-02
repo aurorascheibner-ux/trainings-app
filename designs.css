@@ -242,6 +242,10 @@
 [data-design="beton"] .b-opt.on, [data-design="beton"] .k-b3.on { box-shadow: 3px 3px 0 var(--ink); }
 [data-design="beton"] .v-add { background: var(--ink); color: var(--card); }
 [data-design="beton"] .n-track, [data-design="beton"] .z-bar-t { border: 2px solid var(--ink); background: var(--card); }
+/* Kulanzzone in Beton wie in Papier: weich, ohne Rahmen, runder Punkt (Wunsch 02.12.) */
+[data-design="beton"] .n-track.zone { border: 0; background: var(--zone), rgb(0 0 0 / .07); border-radius: 9px !important; }
+[data-design="beton"] .n-track.zone i { border-radius: 4px !important; }
+[data-design="beton"] .n-dot { border-radius: 50% !important; border-color: var(--card); }
 [data-design="beton"] .z-day.today { outline: 3px solid var(--ink); outline-offset: -3px; }
 /* 2 Phasen-Legende flach: feste Leiste ohne Glas und Schatten */
 [data-design="beton"] .phase-strip { background: var(--page); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border: 2px solid var(--ink); }

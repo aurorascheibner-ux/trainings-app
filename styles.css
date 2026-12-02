@@ -296,7 +296,10 @@ main { max-width: 560px; margin: 0 auto; }
 .uebungen { flex: 1 1 100%; display: grid; gap: 8px; }
 .ueb-block { display: grid; gap: 10px; border: 1px solid rgb(var(--w) / .16); border-radius: 16px; padding: 4px 12px; }
 .ueb-block:not(.zu) { padding-bottom: 12px; border-color: color-mix(in srgb, var(--hi) 55%, transparent); border-width: 2px; }
+.ueb-block[style*="--uh"] { background: hsl(var(--uh) 70% 60% / .13); border-color: hsl(var(--uh) 55% 50% / .35); }
+.ueb-block[style*="--uh"]:not(.zu) { border-color: hsl(var(--uh) 55% 45% / .7); }
 .ueb-block.fertig { background: color-mix(in srgb, var(--hi) 10%, transparent); }
+.ueb-block.fertig[style*="--uh"] { background: hsl(var(--uh) 70% 60% / .07); }
 .ueb-block.zu .ueb-body { display: none; }
 .ueb-body { display: grid; gap: 10px; }
 .ueb-block.hat-name .ueb-body > .field { display: none; } /* Name steht schon in der Kopfzeile */
@@ -861,6 +864,15 @@ html[data-phase] { --fx-col: color-mix(in srgb, var(--phase) 70%, var(--tint)); 
 .n-top span { color: var(--muted); font-size: .78rem; white-space: nowrap; }
 .n-track { height: 7px; border-radius: 9px; background: rgb(var(--w) / .1); margin-top: 5px; overflow: hidden; }
 .n-track i { display: block; height: 100%; border-radius: 9px; background: var(--nc); }
+/* Kulanzzone: farbiger Bereich, zu den Enden blass; dünner Balken + Punkt = dein Stand */
+.n-track.zone { --zc: color-mix(in srgb, var(--nc) 38%, transparent); position: relative; height: 12px; overflow: visible; background: var(--zone), rgb(var(--w) / .07); }
+.n-row[style*="--muted"] .n-track.zone { --zc: color-mix(in srgb, #3fae6a 34%, transparent); }
+.n-track.zone i { position: absolute; left: 0; top: 4px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--text) 55%, transparent); }
+.n-dot { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--nc); border: 2px solid var(--panel, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.n-row.z-gut .n-dot { background: #2f9e5f; }
+.n-row.z-weg .n-dot { background: #d0503a; }
+.n-row.z-gut .n-top span { color: var(--text); }
+.n-row.z-weg[style*="--muted"] .n-top span { color: #d0503a; font-weight: 700; }
 .n-row.over { --nc: #d0503a; }
 .n-row.over .n-top span { color: #d0503a; font-weight: 700; }
 
