@@ -629,7 +629,7 @@
       const t = E("div", "n-t"), top = E("div", "n-top");
       const rest = goal - have;
       let txt = kind === "max" ? fnum(have) + " von max. " + fnum(goal) + " " + unit : fnum(have) + " / " + fnum(goal) + " " + unit + (isToday && rest > 0 && kind === "min" ? " · noch " + fnum(Math.round(rest)) : "");
-      if (z) txt = fnum(Math.round(have)) + " " + unit + " · gut: " + (z[1] <= 0 ? "bis " + fnum(z[2]) : z[2] >= z[4] ? "ab " + fnum(z[1]) : fnum(z[1]) + "–" + fnum(z[2]));
+      if (z && !z[5]) txt = fnum(Math.round(have)) + " " + unit + " · gut: " + (z[1] <= 0 ? "bis " + fnum(z[2]) : z[2] >= z[4] ? "ab " + fnum(z[1]) : fnum(z[1]) + "–" + fnum(z[2]));
       top.append(E("b", "", lbl), E("span", "", txt));
       const tr = E("div", "n-track" + (z ? " zone" : "")), f = E("i");
       if (z) {
@@ -642,6 +642,7 @@
       } else { f.style.width = Math.min(100, goal ? (have / goal) * 100 : 0) + "%"; tr.appendChild(f); }
       t.append(top, tr); r.appendChild(t); return r;
     };
+    const um = (g, a, b, c, d, e) => [g * a, g * b, g * c, g * d, g * e, true]; // Bereich relativ zum Ziel, Text unverändert
     const grp = (name) => E("div", "n-grp", name);
     const fett = sum("fett_g"), ges = sum("fett_ges_g");
     body.append(
@@ -649,10 +650,11 @@
       row("eiweiss", "var(--c2)", "Eiweiß", pr, base.p, "g", "min", false, [100, 120, 160, 185, 190]), // 1,6–2,2 g/kg
       row("ballast", "var(--c4)", "Ballaststoffe", sum("ballast_g"), fibMin, "g", "min", false, [20, 30, 60, 60, 60]), // DGE: mind. 30 g, nach oben offen
       grp("Energie"),
-      row("kcal", "var(--c1)", "Energie", kc, base.kcal, "kcal"),
-      row("kh", "color-mix(in srgb, var(--c1) 45%, #d9a23a)", "Kohlenhydrate", sum("kh_g"), base.kh, "g"),
+      // Energie/KH (Wunsch 03.12.): gleiche Optik, Bereich rund ums Tagesziel, Text bleibt „gegessen / Ziel“
+      row("kcal", "var(--c1)", "Energie", kc, base.kcal, "kcal", "", false, um(base.kcal, 0.75, 0.9, 1.02, 1.15, 1.25)),
+      row("kh", "color-mix(in srgb, var(--c1) 45%, #d9a23a)", "Kohlenhydrate", sum("kh_g"), base.kh, "g", "", false, um(base.kh, 0.6, 0.8, 1.05, 1.25, 1.35)),
       row("fett", "var(--c3)", "Fett", fett, base.f, "g", "", false, [45, 60, 80, 95, 110]), // mind. ~0,8 g/kg, 25–35 % der kcal
-      row("", "var(--c3)", "davon ungesättigt", Math.max(0, Math.round((fett - ges) * 10) / 10), base.f - satMax, "g", "", true),
+      row("", "var(--c3)", "davon ungesättigt", Math.max(0, Math.round((fett - ges) * 10) / 10), base.f - satMax, "g", "", true, um(base.f - satMax, 0.5, 0.8, 1.4, 1.4, 1.4)),
       grp("Begrenzen"),
       row("zucker", "var(--muted)", "Zucker", sum("zucker_g"), sugMax, "g", "max", false, [0, 0, 25, 50, 70]), // WHO: ideal unter 25 g, max. 50 g
       row("ges", "var(--muted)", "Gesättigte Fette", ges, satMax, "g", "max", false, [0, 0, Math.round(satMax * 0.7), satMax, Math.round(satMax * 1.4)]), // höchstens 10 % der kcal
