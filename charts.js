@@ -674,14 +674,18 @@
   }
 
   // ---------- Essen: die letzten 14 Tage ----------
+  // Bereiche wie bei den Balken oben (Kulanzzone): [blass ab, gut ab, gut bis, blass bis], je Tag aus dessen Ziel
+  const rel = (g, a, b, c, d) => [g * a, g * b, g * c, g * d];
   const METRIKEN = [
-    { k: "kcal", lbl: "kcal", unit: "kcal", col: "kcal", ziel: (b) => b.kcal },
-    { k: "p", lbl: "Eiweiß", unit: "g", col: "protein_g", ziel: (b) => b.p },
-    { k: "b", lbl: "Ballaststoffe", unit: "g", col: "ballast_g", ziel: (b) => b.b, min: true },
-    { k: "kh", lbl: "KH", unit: "g", col: "kh_g", ziel: (b) => b.kh },
-    { k: "f", lbl: "Fett", unit: "g", col: "fett_g", ziel: (b) => b.f },
-    { k: "z", lbl: "Zucker", unit: "g", col: "zucker_g", ziel: () => 50, max: true },
+    { k: "kcal", lbl: "kcal", unit: "kcal", col: "kcal", col2: "var(--c1)", zone: (b) => rel(b.kcal, 0.75, 0.9, 1.02, 1.15) },
+    { k: "p", lbl: "Eiweiß", unit: "g", col: "protein_g", col2: "var(--c2)", zone: () => [100, 120, 160, 185] },
+    { k: "b", lbl: "Ballaststoffe", unit: "g", col: "ballast_g", col2: "var(--c4)", zone: () => [20, 30, Infinity, Infinity] },
+    { k: "kh", lbl: "KH", unit: "g", col: "kh_g", col2: "color-mix(in srgb, var(--c1) 45%, #d9a23a)", zone: (b) => rel(b.kh, 0.6, 0.8, 1.05, 1.25) },
+    { k: "f", lbl: "Fett", unit: "g", col: "fett_g", col2: "var(--c3)", zone: () => [45, 60, 80, 95] },
+    { k: "z", lbl: "Zucker", unit: "g", col: "zucker_g", col2: "#3fae6a", zone: () => [0, 0, 25, 50], max: true },
   ];
+  // Einheitlich mit oben (Wunsch 04.12.): farbiges Band = guter Bereich (blass auslaufend), Säule grün = im Bereich,
+  // grau = darunter, rot = drüber. Keine Ziellinie mehr, keine doppelten schwarzen Kästchen in der Legende.
   function essenVerlauf(parent) {
     const body = card(parent, "Letzte 14 Tage");
     const chips = E("div", "chips f-chips");
@@ -691,37 +695,46 @@
     const t0 = +todayUTC(), sel = foodDay || iso(t0);
     const days = d3.range(13, -1, -1).map((i) => {
       const ti = iso(t0 - i * DAY), { eat, sum } = tagSumme(ti);
-      return { ti, has: eat.length > 0, v: Math.round(sum(M.col) * 10) / 10, z: M.ziel(zielFuer(ti).base) };
+      return { ti, has: eat.length > 0, v: Math.round(sum(M.col) * 10) / 10, z: M.zone(zielFuer(ti).base) };
     });
     const withData = days.filter((d) => d.has);
     if (!withData.length) { body.appendChild(E("p", "c-text", "In den letzten 14 Tagen ist noch nichts eingetragen.")); return; }
-    const W = 360, H = 190, mL = 34, mR = 6, mT = 16, mB = 34;
-    const x = d3.scaleBand(days.map((d) => d.ti), [mL, W - mR]).padding(0.25);
-    const top = d3.max(days, (d) => Math.max(d.v, d.z)) * 1.12;
+    const W = 360, H = 190, mL = 34, mR = 6, mT = 12, mB = 34;
+    const x = d3.scaleBand(days.map((d) => d.ti), [mL, W - mR]).padding(0.3);
+    const top = d3.max(days, (d) => Math.max(d.v, Number.isFinite(d.z[2]) ? d.z[2] : d.z[1] * 1.6)) * 1.1;
     const tk = niceTicks(0, top);
-    const y = d3.scaleLinear(tk.domain, [H - mB, mT]);
-    const svg = d3.select(body).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("class", "c-svg f-svg");
+    const y = d3.scaleLinear(tk.domain, [H - mB, mT]).clamp(true);
+    const svg = d3.select(body).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("class", "c-svg f-svg").style("--zc2", M.col2);
     tk.ticks.forEach((v) => { svg.append("line").attr("x1", mL).attr("x2", W - mR).attr("y1", y(v)).attr("y2", y(v)).attr("class", "c-grid"); svg.append("text").attr("x", mL - 4).attr("y", y(v) + 3).attr("text-anchor", "end").attr("class", "c-axis").text(fnum(v)); });
-    const T = tipOf(body);
-    days.forEach((d) => {
-      const bx = x(d.ti), bw = x.bandwidth();
+    // Band je Tag (das Ziel kann sich ändern: Trainingstag, Periode …), senkrechter Verlauf wie oben waagrecht
+    const defs = svg.append("defs"), T = tipOf(body), uid = "fz" + Math.random().toString(36).slice(2, 7);
+    const lage = (d) => d.v < d.z[1] ? (d.v >= d.z[0] ? "nah" : "unter") : d.v <= d.z[2] ? "gut" : d.v <= d.z[3] ? "nah-drueber" : "drueber";
+    days.forEach((d, i) => {
+      const bx = x(d.ti), bw = x.bandwidth(), step = x.step();
+      const y0 = y(d.z[0]), y3 = y(Number.isFinite(d.z[3]) ? d.z[3] : tk.domain[1]);
+      const gid = uid + i, gr = defs.append("linearGradient").attr("id", gid).attr("x1", 0).attr("x2", 0).attr("y1", 1).attr("y2", 0);
+      const at = (v) => Math.max(0, Math.min(1, (y0 - y(v)) / Math.max(1, y0 - y3)));
+      [[0, 0], [at(d.z[1]), 1], [Number.isFinite(d.z[2]) ? at(d.z[2]) : 1, 1], [1, Number.isFinite(d.z[3]) ? 0 : 1]].forEach(([o, a]) => gr.append("stop").attr("offset", o).attr("style", `stop-color: var(--zc2); stop-opacity: ${a * 0.32}`));
       const g = svg.append("g").attr("class", "f-col" + (d.ti === sel ? " sel" : "")).style("cursor", "pointer");
+      g.append("rect").attr("x", bx - (step - bw) / 2).attr("width", step).attr("y", y3).attr("height", Math.max(0, y0 - y3)).attr("fill", `url(#${gid})`).attr("class", "f-band");
       g.append("rect").attr("x", bx - 2).attr("width", bw + 4).attr("y", mT).attr("height", H - mB - mT).attr("class", "f-hit");
-      if (d.has) {
-        const off = M.min ? d.v < d.z * 0.9 : M.max ? d.v > d.z : d.v > d.z * 1.1;
-        g.append("rect").attr("x", bx).attr("width", bw).attr("y", y(d.v)).attr("height", Math.max(1, y(0) - y(d.v))).attr("rx", 3).attr("class", "f-bar" + (off ? " off" : ""));
-      }
-      g.append("line").attr("x1", bx - 2).attr("x2", bx + bw + 2).attr("y1", y(d.z)).attr("y2", y(d.z)).attr("class", "f-ziel");
+      if (d.has) g.append("rect").attr("x", bx).attr("width", bw).attr("y", y(d.v)).attr("height", Math.max(2, y(0) - y(d.v))).attr("rx", 3).attr("class", "f-bar " + lage(d));
+      else g.append("text").attr("x", bx + bw / 2).attr("y", y(0) - 4).attr("text-anchor", "middle").attr("class", "c-axis f-leer").text("–");
       const dd = pd(d.ti);
       g.append("text").attr("x", bx + bw / 2).attr("y", H - mB + 13).attr("text-anchor", "middle").attr("class", "c-axis").text(["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][dd.getUTCDay()]);
       g.append("text").attr("x", bx + bw / 2).attr("y", H - mB + 25).attr("text-anchor", "middle").attr("class", "c-axis").text(dd.getUTCDate() + ".");
       g.on("click", () => { foodDay = d.ti === iso(t0) ? null : d.ti; rerender(); });
-      onTip(g, T, (ev) => T.show(ev, tagName(d.ti), [{ text: d.has ? `${fnum(d.v)} von ${M.min ? "mind. " : M.max ? "max. " : ""}${fnum(d.z)} ${M.unit}` : "nichts eingetragen" }]));
+      const gut = d.z[1] <= 0 ? "bis " + fnum(Math.round(d.z[2])) : !Number.isFinite(d.z[2]) ? "ab " + fnum(Math.round(d.z[1])) : fnum(Math.round(d.z[1])) + "–" + fnum(Math.round(d.z[2]));
+      onTip(g, T, (ev) => T.show(ev, tagName(d.ti), [{ text: d.has ? `${fnum(d.v)} ${M.unit} · gut: ${gut}` : "nichts eingetragen" }]));
     });
-    const avg = Math.round(d3.mean(withData, (d) => d.v)), avgZ = Math.round(d3.mean(withData, (d) => d.z));
-    const treffer = withData.filter((d) => M.min ? d.v >= d.z * 0.9 : M.max ? d.v <= d.z : Math.abs(d.v - d.z) <= d.z * 0.1).length;
-    body.appendChild(E("p", "c-text", `Ø ${fnum(avg)} ${M.unit} · ${M.max ? "max." : "Ziel"} ${fnum(avgZ)} · ${treffer} von ${withData.length} Tagen ${M.min ? "erreicht" : M.max ? "darunter" : "im Ziel"}`));
-    legend(body, [["var(--hi)", M.min ? "genug (ab 90 %)" : M.max ? "unter dem Maximum" : "bis Ziel +10 %"], ["#e07a5f", M.min ? "zu wenig" : M.max ? "drüber" : "mehr als 10 % drüber"], ["var(--text)", M.max ? "Maximum" : "Ziel"]]);
+    const avg = Math.round(d3.mean(withData, (d) => d.v));
+    const treffer = withData.filter((d) => lage(d) === "gut").length;
+    body.appendChild(E("p", "c-text", `Ø ${fnum(avg)} ${M.unit} · ${treffer} von ${withData.length} Tagen im guten Bereich`));
+    const leg = E("div", "tf-leg f-leg");
+    leg.innerHTML = `<span><i class="f-sw band"></i>guter Bereich</span><span><i class="f-sw gut"></i>drin</span>${M.max ? "" : `<span><i class="f-sw unter"></i>darunter</span>`}<span><i class="f-sw drueber"></i>${M.k === "b" ? "–" : "drüber"}</span>`;
+    if (M.k === "b") leg.lastChild.remove();
+    leg.style.setProperty("--zc2", M.col2);
+    body.appendChild(leg);
     if (foodMetric !== "kcal" && withData.some((d) => d.v === 0)) body.appendChild(E("p", "c-hint", "Bei älteren Einträgen fehlen manche Nährwerte, die Säulen sind dort zu niedrig."));
   }
 

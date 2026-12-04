@@ -592,10 +592,19 @@ section > .v-warn, [data-charts] > .v-warn { margin: 0 0 12px; }
 .f-chips .chip { padding: 6px 12px; font-size: .8rem; }
 .f-svg { width: 100%; height: auto; display: block; }
 .f-hit { fill: transparent; }
-.f-col.sel .f-hit { fill: rgb(var(--w) / .08); }
-.f-bar { fill: var(--hi); }
-.f-bar.off { fill: #e07a5f; }
-.f-ziel { stroke: var(--text); stroke-width: 2; opacity: .8; }
+/* 14-Tage-Grafik in Kulanzzonen-Optik (04.12.): Band = guter Bereich, Säulenfarbe = Lage */
+.f-hit { fill: transparent; }
+.f-col.sel .f-hit { fill: none; stroke: color-mix(in srgb, var(--text) 35%, transparent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.f-bar { fill: color-mix(in srgb, var(--text) 30%, transparent); }
+.f-bar.gut { fill: #2f9e5f; }
+.f-bar.nah, .f-bar.nah-drueber { fill: color-mix(in srgb, var(--text) 45%, transparent); }
+.f-bar.drueber { fill: #d0503a; }
+.f-leer { opacity: .5; }
+.f-leg i.f-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.f-sw.band { background: linear-gradient(0deg, transparent, color-mix(in srgb, var(--zc2) 40%, transparent) 40%, color-mix(in srgb, var(--zc2) 40%, transparent) 60%, transparent); width: 14px; height: 14px; }
+.f-sw.gut { background: #2f9e5f; }
+.f-sw.unter { background: color-mix(in srgb, var(--text) 30%, transparent); }
+.f-sw.drueber { background: #d0503a; }
 .day-sum { float: right; text-transform: none; letter-spacing: 0; font-weight: 600; opacity: .9; }
 
 
