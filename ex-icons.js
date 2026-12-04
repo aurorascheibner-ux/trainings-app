@@ -34,6 +34,8 @@
     reha: `<rect class="ex-g-fill" x="9" y="4" width="14" height="5" rx="1"/>` + B("12,12", "12,8.5", "20,8.5", "20,12") + LINE(16, 9, 16, 19) + `<circle class="ex-g" cx="16" cy="24" r="5.5"/><circle class="ex-g-fill" cx="16" cy="24" r="1.6"/>`,
     laufen: H(19, 5) + B("18,9", "15,17") + B("17,11", "12,13", "9,11") + B("17,11", "21,15", "25,13") + B("15,17", "20,21", "18,28") + B("15,17", "11,22", "6,22"),
     rad: `<circle class="ex-g" cx="8" cy="21" r="5.5"/><circle class="ex-g" cx="24" cy="21" r="5.5"/>` + B("8,21", "13,12", "21,12", "24,21") + B("13,12", "16,21", "21,12") + B("11,9", "15,9") + B("20,9", "22,8"),
+    // Übungen: Figur mit hervorgehobener Brust
+    uebungen: H(16, 6) + B("9,13", "23,13") + B("16,11", "16,20") + B("16,20", "12,28") + B("16,20", "20,28") + B("9,13", "7,20") + B("23,13", "25,20") + `<rect class="ex-g-fill" x="12" y="12.5" width="8" height="4" rx="1.5"/>`,
     koerper: `<rect class="ex-g" x="5" y="7" width="22" height="20" rx="4"/>` + B("11,13", "21,13") + B("16,13", "18,10"),
   };
   const SYM = { ernaehrung: "i-ernaehrung", zyklus: "i-zyklus", befinden: "i-befinden" };

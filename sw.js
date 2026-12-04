@@ -1,6 +1,6 @@
 // Service Worker: hält die App-Dateien bereit, damit sie installierbar ist
 // und auch ohne Netz startet. Bei jeder Änderung an der App VERSION erhöhen.
-const VERSION = "v60";
+const VERSION = "v61";
 const FILES = [
   "./",
   "index.html",
@@ -13,6 +13,9 @@ const FILES = [
   "supplemente.js",
   "wasser.js",
   "reha.js",
+  "hangboard.js",
+  "timer.js",
+  "uebungen.js",
   "data.js",
   "charts.js",
   "ex-icons.js",
