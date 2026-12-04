@@ -1,5 +1,6 @@
 // Trainingsbuch – Trainingsplan (Stand 21.11.2026, mit Aurora abgestimmt)
 // Kraft 3× pro Woche im Wechsel Tag A / Tag B, Laufen 2× pro Woche locker.
+// 04.12.: Bankdrücken, Kniebeugen, Rumänisches Kreuzheben schwer (4–6 Wdh.), Ausfallschritt 6–10. Hangboard hat eigene Pläne (hangboard.js).
 // Steigerung: Wiederholungsbereich je Übung. Schaffst du an einem Gewicht in allen Sätzen die obere Zahl,
 // schlägt die App beim nächsten Mal den nächsten Gewichtsschritt vor (Gym hat nur 5-kg-Schritte).
 // Gehalten wird nur nach Befinden, in jeder Zyklusphase gleich (Studienlage 30.11., mit Aurora 01.12.):
@@ -7,15 +8,16 @@
 
 (function () {
   const PLAN = {
+    // Hauptübungen schwer (Wunsch 04.12.): 4–6 Wdh., 1–2 im Tank. Ergänzungen bleiben im höheren Bereich.
     A: [
-      { u: "Bankdrücken", lo: 6, hi: 10, start: 45, step: 5 },
-      { u: "Kniebeugen", lo: 6, hi: 10, start: 55, step: 5 },
+      { u: "Bankdrücken", lo: 4, hi: 6, start: 50, step: 5, haupt: true },
+      { u: "Kniebeugen", lo: 4, hi: 6, start: 60, step: 5, haupt: true },
       { u: "Klimmzug", lo: 3, hi: 6, start: 12, step: 4, extra: true, hint: "Bei Ziehen im Ringband eine Stufe zurück." },
       { u: "Beine anziehen im Liegestütz", lo: 8, hi: 15, bw: true },
     ],
     B: [
-      { u: "Rumänisches Kreuzheben", lo: 6, hi: 10, start: 70, step: 5 },
-      { u: "Ausfallschritt", lo: 8, hi: 12, start: 40, step: 5, side: true },
+      { u: "Rumänisches Kreuzheben", lo: 4, hi: 6, start: 80, step: 5, haupt: true },
+      { u: "Ausfallschritt", lo: 6, hi: 10, start: 45, step: 5, side: true },
       { u: "Trizeps-Dips", lo: 5, hi: 10, bw: true, extra: true, step: 2.5 }, // ab 3 × 10: +2,5 kg anhängen, wieder bei 3 × 5 anfangen (30.11.)
       { u: "Beine anziehen im Liegestütz", lo: 8, hi: 15, bw: true },
     ],
@@ -29,7 +31,8 @@
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const de = (n) => Number(n).toLocaleString("de-DE");
   // Zwei Trainings im Wechsel (intern A und B), damit jede Übung genug Pause bekommt
-  const kg = (ex, w) => ex.bw && !w ? "ohne Gewicht" : (ex.extra ? "+" : "") + de(w) + " kg";
+  const kg = (ex, w) => ex.bw && !w ? "ohne Gewicht" : ex.hang ? (w < 0 ? de(-w) + " kg Entlastung" : w > 0 ? "+" + de(w) + " kg" : "Körpergewicht") : (ex.extra ? "+" : "") + de(w) + " kg";
+  const HAUPT_TIPP = "2–3 Min. Pause, 1–2 Wdh. im Tank lassen.";
 
   // Welcher Tag ist dran? Nach dem letzten Krafttraining der andere.
   function nextDay(kraft) {
@@ -46,6 +49,17 @@
   function target(ex, kraft, hold) {
     const rows = kraft.filter((r) => r.uebung === ex.u);
     if (!rows.length) return { w: ex.bw ? null : ex.start, aim: ex.lo, info: "Startwert" };
+    if (ex.sek) {
+      // Halteübung (Hangboard): alle Sätze die volle Zeit gehalten → nächster Gewichtsschritt (weniger Entlastung)
+      const d0 = rows.reduce((m, r) => (r.datum > m ? r.datum : m), "");
+      const st = rows.filter((r) => r.datum === d0).sort((a, b) => (a.satz ?? 0) - (b.satz ?? 0));
+      const sec = (r) => Number(r.dauer_s) || 0, wt0 = (r) => Number(r.gewicht_kg) || 0;
+      const w0 = st.length ? wt0(st[st.length - 1]) : ex.start;
+      const inf = "Zuletzt: " + st.map((r) => sec(r) + " s" + (wt0(r) ? " @ " + de(wt0(r)) : "")).join(", ");
+      const voll = st.length >= Math.min(ex.sets || 3, 3) && st.every((r) => sec(r) >= ex.hi);
+      if (voll && !hold) return { w: w0 + ex.step, aim: ex.lo, up: true, info: inf, upText: w0 < 0 ? "Alle Hänger gehalten: " + de(ex.step) + " kg weniger Entlastung." : "Alle Hänger gehalten: " + de(ex.step) + " kg dazu." };
+      return { w: w0, aim: ex.lo, info: inf, holdText: voll && hold ? (typeof hold === "string" ? hold : "Steigern, wenn es dir besser geht.") : "" };
+    }
     const d = rows.reduce((m, r) => (r.datum > m ? r.datum : m), "");
     const sets = rows.filter((r) => r.datum === d).sort((a, b) => (a.satz ?? 0) - (b.satz ?? 0));
     const reps = (r) => Number(r.wdh) || 0, wt = (r) => Number(r.gewicht_kg) || 0;
@@ -110,9 +124,10 @@
     const c = card(parent, "Dein Plan", head);
     const items = PLAN[next].map((ex) => {
       const g = target(ex, rows, hold);
-      const goal = `${ex.side ? "3 × " + g.aim + " pro Seite" : "3 × " + g.aim}${g.w != null ? " · " + kg(ex, g.w) : ""}`;
-      const tag = g.up ? `<span class="p-up">${g.w != null ? "↑ " + de(ex.step || 5) + " kg mehr" : "↑ schaffst du"}</span>` : "";
-      const sub = [g.info && (g.upText || g.holdText || ex.hint) ? g.info + "." : g.info, g.upText, g.holdText, ex.hint].filter(Boolean).join(" ");
+      const n = ex.sets || 3, hint = ex.haupt ? HAUPT_TIPP : ex.hint;
+      const goal = `${n} × ${g.aim}${ex.sek ? " Sek." : ""}${ex.side ? " pro Seite" : ""}${g.w != null ? " · " + kg(ex, g.w) : ""}`;
+      const tag = g.up ? `<span class="p-up">${g.w != null ? "↑ " + de(ex.step || 5) + " kg" + (ex.hang && g.w <= 0 ? "" : " mehr") : "↑ schaffst du"}</span>` : "";
+      const sub = [g.info && (g.upText || g.holdText || hint) ? g.info + "." : g.info, g.upText, g.holdText, hint].filter(Boolean).join(" ");
       return { ex, g, html: `<div class="p-row"><div class="p-top"><span class="p-name">${window.TBExIcon ? window.TBExIcon(ex.u) : ""}<b>${esc(ex.u)}</b></span>${tag}</div><div class="p-goal">${esc(goal)}</div><div class="p-sub">${esc(sub)}</div></div>` };
     });
     c.insertAdjacentHTML("beforeend", `
@@ -124,7 +139,7 @@
       <button type="button" class="btn small-btn p-start wide-btn">Training eintragen</button>
       <details class="z-why"><summary>ⓘ Was heißt „↑ 5 kg mehr“?</summary><p>Du hast beim letzten Mal in allen Sätzen die obere Zahl geschafft. Deshalb kommt jetzt das nächste Gewicht dran und du fängst wieder unten im Wiederholungsbereich an.</p></details>`);
     c.querySelector(".p-start").addEventListener("click", () => {
-      window.dispatchEvent(new CustomEvent("tb-plan", { detail: items.map((i) => ({ u: i.ex.u, w: i.g.w, a: i.g.aim })) }));
+      window.dispatchEvent(new CustomEvent("tb-plan", { detail: items.map((i) => ({ u: i.ex.u, w: i.g.w, a: i.g.aim, n: i.ex.sets || 3, s: !!i.ex.sek, iv: i.ex.hang ? [i.ex.hi, 180, i.ex.sets || 5] : null })) }));
     });
   }
 
@@ -207,7 +222,7 @@
     ["A", "B"].forEach((k) => PLAN[k].forEach((e) => { if (!seen.has(e.u)) { seen.add(e.u); exs.push(e); } }));
     const ms = meilensteine();
     const c = card(parent, "Deine Ziele");
-    const rows = exs.map((ex) => {
+    const rows = exs.filter((ex) => !ex.sek).map((ex) => {
       const g = target(ex, kr, false), pro = ex.side ? " pro Seite" : "";
       if (ex.bw && g.w == null) {
         const has = kr.some((r) => r.uebung === ex.u);

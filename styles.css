@@ -302,7 +302,8 @@ main { max-width: 560px; margin: 0 auto; }
 .ueb-block.fertig[style*="--uh"] { background: hsl(var(--uh) 70% 60% / .07); }
 .ueb-block.zu .ueb-body { display: none; }
 .ueb-body { display: grid; gap: 10px; }
-.ueb-block.hat-name .ueb-body > .field { display: none; } /* Name steht schon in der Kopfzeile */
+.ueb-block.hat-name .ueb-body > .field:not(.leiste) { display: none; }
+.leiste[hidden] { display: none !important; } /* Name steht schon in der Kopfzeile */
 .ueb-sum { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .ueb-sum .ex-ico { margin-right: 2px; }
 .ueb-name { flex: 1; min-width: 0; font-size: 1.02rem; }
@@ -1131,3 +1132,83 @@ html[data-design] .glass.entry.b-row.b-open, html .glass.entry.b-row.b-open { ba
 .nt.achtung { background: color-mix(in srgb, #e0a020 20%, transparent); color: color-mix(in srgb, #b07800 75%, var(--text)); }
 .nt.schlecht { background: color-mix(in srgb, #d0503a 16%, transparent); color: color-mix(in srgb, #d0503a 85%, var(--text)); }
 .off-item .nt-tags { margin-top: 5px; }
+
+/* Stoppuhr im Eintragen (04.12.) */
+.set-tools [data-tm-open].on { background: var(--hi); color: var(--on-hi); border-color: var(--hi); }
+.tm { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: rgb(var(--w) / .06); border: 1px solid rgb(var(--w) / .14); }
+.tm-modes { display: flex; gap: 6px; }
+.tm-iv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tm-iv label { display: grid; gap: 2px; font-size: .7rem; color: var(--muted); text-align: center; }
+.tm-iv input { width: 100%; text-align: center; font-size: 1.05rem; font-weight: 700; padding: 8px 4px; border-radius: 10px; border: 1px solid rgb(var(--w) / .2); background: var(--field); color: var(--text); }
+.tm-face { text-align: center; padding: 6px 0; border-radius: 12px; transition: background .2s; }
+.tm-zeit { font-size: 2.8rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -.02em; }
+.tm-phase { font-size: .8rem; font-weight: 700; min-height: 1.1em; color: var(--muted); }
+.tm.haengen .tm-face { background: color-mix(in srgb, #2f9e5f 22%, transparent); }
+.tm.haengen .tm-phase { color: color-mix(in srgb, #2f9e5f 80%, var(--text)); }
+.tm.pause .tm-face { background: color-mix(in srgb, #e0a020 18%, transparent); }
+.tm-btns { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.tm-hint { margin: 0; text-align: center; }
+/* Beastmaker 1000 zum Antippen (04.12.) */
+.leiste { display: grid; gap: 6px; }
+.leiste > span { font-size: .75rem; color: var(--muted); }
+.bm { width: 100%; height: auto; }
+.bm-brett { fill: color-mix(in srgb, #d9c7a0 70%, var(--panel, #fff)); stroke: color-mix(in srgb, #b39a6a 60%, transparent); stroke-width: 2; }
+.bm-h { cursor: pointer; }
+.bm-h rect { fill: color-mix(in srgb, #7a6340 55%, transparent); transition: fill .15s; }
+.bm-h.on rect { fill: var(--hi); stroke: var(--text); stroke-width: 2.5; }
+.bm-wahl { font-size: .85rem; text-align: center; }
+
+/* Übungen nach Muskelgruppen (04.12.) */
+.kf-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 360px; margin: 0 auto; }
+.kf { width: 100%; height: auto; }
+.kf-sil > * { fill: rgb(var(--w) / .08); stroke: rgb(var(--w) / .22); stroke-width: .5; }
+.kf-m { cursor: pointer; }
+.kf-m > * { fill: rgb(var(--w) / .17); stroke: var(--panel, #fff); stroke-width: .6; stroke-linejoin: round; transition: fill .15s; }
+.kf-m.s1 > * { fill: color-mix(in srgb, var(--hi) 30%, transparent); }
+.kf-m.s2 > * { fill: color-mix(in srgb, var(--hi) 58%, transparent); }
+.kf-m.s3 > * { fill: var(--hi); }
+.kf-m.on > * { stroke: var(--text); stroke-width: 1.1; }
+.kf-l { font-size: 6px; fill: var(--muted); }
+.kf-leg { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: .72rem; margin: 6px 0 10px; }
+.kf-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.kf-leg i.s1 { background: color-mix(in srgb, var(--hi) 30%, transparent); }
+.kf-leg i.s2 { background: color-mix(in srgb, var(--hi) 58%, transparent); }
+.kf-leg i.s3 { background: var(--hi); }
+.u-chips { flex-wrap: wrap; }
+.u-gruppe { scroll-margin-top: 70px; }
+.u-row { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid rgb(var(--w) / .1); }
+.u-row:first-of-type { border-top: 0; }
+.u-row .ex-ico { width: 34px; height: 34px; }
+.u-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.u-d { font-size: .82rem; margin-top: 2px; }
+.u-t, .u-v { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+.ub { font-size: .64rem; font-weight: 700; padding: 3px 7px; border-radius: 999px; line-height: 1; white-space: nowrap; }
+.ub.plan { background: var(--hi); color: var(--on-hi); }
+.ub.done { background: rgb(var(--w) / .14); }
+.ub.idee { border: 1px dashed rgb(var(--w) / .4); color: var(--muted); }
+.ub.boulder { background: color-mix(in srgb, #2f9e5f 18%, transparent); color: color-mix(in srgb, #2f9e5f 80%, var(--text)); }
+.ub.finger { background: color-mix(in srgb, #e0a020 20%, transparent); color: color-mix(in srgb, #b07800 75%, var(--text)); }
+
+/* Hangboard-Pläne (04.12.) */
+.hang-box { margin-bottom: 14px; }
+.hb-chips { flex-wrap: wrap; margin-bottom: 8px; }
+.hb-steps { display: grid; gap: 0; margin: 6px 0; }
+.hb-step { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid rgb(var(--w) / .1); }
+.hb-step:first-child { border-top: 0; }
+.hb-no { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .72rem; font-weight: 800; background: rgb(var(--w) / .12); }
+.hb-btns { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 8px; }
+.hb-btns.three { grid-template-columns: 1fr 1fr 1fr; }
+.hb-ed { display: grid; gap: 8px; padding: 10px; margin: 10px 0; border-radius: 14px; border: 1px solid rgb(var(--w) / .16); }
+.hb-ed-top { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; }
+.hb-ed-top input { font: inherit; font-weight: 700; padding: 8px 10px; border-radius: 10px; border: 1px solid rgb(var(--w) / .2); background: var(--field); color: var(--text); min-width: 0; }
+.hb-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hb-nums label { display: grid; gap: 2px; font-size: .68rem; color: var(--muted); text-align: center; }
+.hb-nums input { width: 100%; text-align: center; font-size: 1rem; font-weight: 700; padding: 8px 4px; border-radius: 10px; border: 1px solid rgb(var(--w) / .2); background: var(--field); color: var(--text); }
+.hb-del { margin-top: 10px; color: #d0503a; }
+.hb-run .hb-was { display: grid; gap: 2px; margin-bottom: 6px; }
+.hb-run .hb-was span { font-size: .82rem; color: var(--muted); }
+.hb-run.ph-haengen .tm-face { background: color-mix(in srgb, #2f9e5f 22%, transparent); }
+.hb-run.ph-pause .tm-face, .hb-run.ph-satzpause .tm-face, .hb-run.ph-wechsel .tm-face { background: color-mix(in srgb, #e0a020 18%, transparent); }
+.hb-run .tm-zeit { font-size: 3.4rem; }
+.hb-run .bm-h.on rect { animation: hbpuls 1.2s ease-in-out infinite; }
+@keyframes hbpuls { 50% { opacity: .55; } }

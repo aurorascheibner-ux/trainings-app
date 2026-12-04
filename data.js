@@ -409,8 +409,8 @@ function groupKraft(rows) {
   return groups;
 }
 
-const setText = (r) => r.dauer_s != null && r.wdh == null
-  ? `${r.dauer_s} s${r.gewicht_kg ? ` @ ${fmtNum(r.gewicht_kg, 1)} kg` : ""}`
+const setText = (r) => r.dauer_s != null
+  ? `${r.wdh != null ? r.wdh + "× " : ""}${r.dauer_s} s${r.gewicht_kg ? ` @ ${fmtNum(r.gewicht_kg, 1)} kg` : ""}`
   : `${r.wdh ?? "?"}×${r.gewicht_kg != null ? ` ${fmtNum(r.gewicht_kg, 1)} kg` : ""}`;
 
 // „300 g“ / „0,5 kg“ → Gramm, sonst null (für die Bewertung pro 100 g)
@@ -494,9 +494,12 @@ function renderTraining() {
   // Reha (Wunsch 01.12.): eigener Reiter mit Abhaken statt Liste
   const reha = sport === "reha", list = $('[data-list="training"]'), rb = $("[data-reha]");
   if (rb) rb.hidden = !reha;
-  if (list) list.hidden = reha;
+  if (list) list.hidden = reha || sport === "uebungen"; // Übungen (04.12.): nur Körperfigur + Katalog, keine Liste
   if (window.TBReha) window.TBReha.render(rb, db, cache);
-  if (!reha) renderList(list, "training", sport);
+  // Hangboard (04.12.): eigene Pläne + geführte Session, oben im Reiter Bouldern
+  const hb = $("[data-hang]");
+  if (hb) { hb.hidden = sport !== "bouldern"; if (sport === "bouldern" && window.TBHang) window.TBHang.render(hb, db, cache); }
+  if (!reha && sport !== "uebungen") renderList(list, "training", sport);
 }
 
 // Körper-Seite: Körperwerte (Waage) und Befinden (krank, Energie) getrennt (Wunsch 24.11.)
@@ -722,8 +725,28 @@ document.addEventListener("input", (e) => {
   const b = e.target.closest && e.target.closest("[data-ueb]"); if (!b) return;
   const row = e.target.closest("[data-set]");
   if (row && (e.target.name === "wdh" || e.target.name === "dauer_s")) { const an = !!e.target.value; row.classList.toggle("on", an); $("[data-ok]", row).setAttribute("aria-pressed", an); }
+  if (e.target.name === "uebung") { const l = $(".leiste", b); if (l) l.hidden = !istHang(e.target.value); }
   uebKopf(b);
 });
+// Hangboard: Leiste antippen schreibt sie in den Übungsnamen („Max Hangs 20 mm“), damit der Verlauf je Leiste getrennt ist
+document.addEventListener("click", (e) => {
+  const g = e.target.closest && e.target.closest("[data-leiste]"); if (!g) return;
+  const b = g.closest("[data-ueb]"), inp = $('[name="uebung"]', b), h = BM1000.find((x) => x.k === g.dataset.leiste);
+  const art = (inp.value.match(/^(Max Hangs|Repeaters|Hangboard)/i) || ["Max Hangs"])[0];
+  inp.value = art + " " + leisteName(h);
+  $$("[data-leiste]", b).forEach((x) => x.classList.toggle("on", x === g));
+  $(".bm-wahl", b).textContent = h.l + (h.kurz ? " · ca. " + h.kurz : "");
+  uebKopf(b);
+});
+// Stoppuhr (Wunsch 04.12.) steckt in timer.js; dort landen gestoppte Sekunden im nächsten offenen Satz
+window.TBSatzSek = (block, sek) => {
+  if (!block.classList.contains("mit-sek")) { block.classList.add("mit-sek"); const sb = $("[data-sek]", block); if (sb) sb.textContent = "Wdh. statt Sek."; }
+  const row = $$("[data-set]", block).find((r) => !r.classList.contains("on"));
+  if (!row) return false;
+  $('[name="dauer_s"]', row).value = sek; row.classList.add("on"); $("[data-ok]", row).setAttribute("aria-pressed", true);
+  uebKopf(block);
+  return true;
+};
 document.addEventListener("focusin", (e) => { if (e.target.dataset && e.target.dataset.suggest) showSuggestions(e.target); });
 document.addEventListener("input", (e) => { if (e.target.dataset && e.target.dataset.suggest) showSuggestions(e.target); });
 document.addEventListener("click", (e) => {
@@ -752,12 +775,13 @@ function fieldHTML(f, value) {
 
 // Kraft eintragen (Wunsch 02.12., Variante B): jede Übung ist eine aufklappbare Zeile, Sätze werden abgehakt.
 // Spaltennamen nur einmal, „Sek.“ nur bei Halteübungen (Umschalter je Übung).
-function setRowHTML(r = {}, i = 0, ziel = "") {
+function setRowHTML(r = {}, i = 0, ziel = "", sek = false) {
   const on = r.wdh != null && r.wdh !== "" || r.dauer_s != null && r.dauer_s !== "";
+  const zw = sek ? "" : ziel, zs = sek ? ziel : "";
   return `<div class="set-row${on ? " on" : ""}" data-set>
     <span class="set-no">${i + 1}</span>
-    <label class="field s-wdh"><input inputmode="numeric" type="number" name="wdh" value="${r.wdh ?? ""}" placeholder="${esc(ziel)}" aria-label="Wiederholungen Satz ${i + 1}"></label>
-    <label class="field s-sek"><input inputmode="numeric" type="number" name="dauer_s" value="${r.dauer_s ?? ""}" aria-label="Sekunden Satz ${i + 1}"></label>
+    <label class="field s-wdh"><input inputmode="numeric" type="number" name="wdh" value="${r.wdh ?? ""}" placeholder="${esc(zw)}" aria-label="Wiederholungen Satz ${i + 1}"></label>
+    <label class="field s-sek"><input inputmode="numeric" type="number" name="dauer_s" value="${r.dauer_s ?? ""}" placeholder="${esc(zs)}" aria-label="Sekunden Satz ${i + 1}"></label>
     <label class="field"><input inputmode="decimal" type="text" name="gewicht_kg" value="${r.gewicht_kg ?? ""}" aria-label="Gewicht Satz ${i + 1}"></label>
     <button type="button" class="set-ok" data-ok aria-pressed="${on}" aria-label="Satz ${i + 1} abhaken">✓</button>
   </div>`;
@@ -766,7 +790,7 @@ function setRowHTML(r = {}, i = 0, ziel = "") {
 function renumberSets(scope) { $$("[data-set] .set-no", scope).forEach((el, i) => (el.textContent = i + 1)); }
 
 // Jede Übung hat immer dieselbe blasse Farbe (Wunsch 02.12.), damit man sich beim Eintragen orientiert
-const UEB_FARBE = { "Bankdrücken": 22, "Kniebeugen": 140, "Klimmzug": 205, "Beine anziehen im Liegestütz": 275, "Rumänisches Kreuzheben": 95, "Ausfallschritt": 170, "Trizeps-Dips": 330 };
+const UEB_FARBE = { "Max Hangs 20 mm": 45, "Bankdrücken": 22, "Kniebeugen": 140, "Klimmzug": 205, "Beine anziehen im Liegestütz": 275, "Rumänisches Kreuzheben": 95, "Ausfallschritt": 170, "Trizeps-Dips": 330 };
 function uebFarbe(name) {
   if (!name) return null;
   if (UEB_FARBE[name] != null) return UEB_FARBE[name];
@@ -774,15 +798,28 @@ function uebFarbe(name) {
   return h;
 }
 const istHalte = (name, sets) => sets.some((x) => x.dauer_s != null && x.dauer_s !== "") || (!!name && (cache.kraft || []).some((r) => r.uebung === name && r.dauer_s != null && r.wdh == null));
-function uebBlockHTML(f, name, sets, i, offen = true, ziel = "") {
-  const sek = istHalte(name, sets);
+// Beastmaker 1000 (Auroras Hangboard, Foto 04.12.): nachgezeichnet, Leisten antippbar.
+// Links und rechts sind gleich, deshalb leuchten beide Seiten mit. Die Namen sind vorläufig, mm-Angaben ungefähr.
+const BM1000 = window.TBHang ? window.TBHang.BM1000 : [];
+const istHang = (name) => /^(max hangs|repeaters|hangboard)/i.test(name || "");
+const leisteName = (h) => h.kurz || h.l;
+const leisteVon = (name) => { const rest = (name || "").replace(/^(Max Hangs|Repeaters|Hangboard)\s*/i, ""); return BM1000.find((h) => h.kurz === rest || h.l === rest) || null; };
+function leisteHTML(name) {
+  const cur = leisteVon(name);
+  return `<div class="field leiste"${istHang(name) ? "" : " hidden"}><span>Leiste antippen · Beastmaker 1000</span>
+    <svg class="bm" viewBox="0 0 600 150" role="group" aria-label="Hangboard"><rect class="bm-brett" x="6" y="4" width="588" height="142" rx="66"/>
+    ${BM1000.map((h) => `<g class="bm-h${cur === h ? " on" : ""}" data-leiste="${h.k}" role="button" aria-label="${esc(h.l)}"><title>${esc(h.l)}</title>${h.r.map(([x, y, w, hh, rx]) => `<rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="${rx}"/>`).join("")}</g>`).join("")}</svg>
+    <b class="bm-wahl">${cur ? esc(cur.l) + (cur.kurz ? " · ca. " + esc(cur.kurz) : "") : "noch keine Leiste gewählt"}</b></div>`;
+}
+function uebBlockHTML(f, name, sets, i, offen = true, ziel = "", erzwSek = false, iv = null) {
+  const sek = erzwSek || istHalte(name, sets) || istHang(name);
   const hue = uebFarbe(name);
-  return `<div class="ueb-block${offen ? "" : " zu"}${sek ? " mit-sek" : ""}${name ? " hat-name" : ""}" data-ueb data-ziel="${esc(ziel)}"${hue != null ? ` style="--uh:${hue}"` : ""}>
+  return `<div class="ueb-block${offen ? "" : " zu"}${sek ? " mit-sek" : ""}${name ? " hat-name" : ""}" data-ueb data-ziel="${esc(ziel)}"${iv ? ` data-iv="${iv.join(",")}"` : ""}${hue != null ? ` style="--uh:${hue}"` : ""}>
     <button type="button" class="ueb-sum" data-toggle-ueb aria-expanded="${offen}">${window.TBExIcon ? window.TBExIcon(name || "") : ""}<b class="ueb-name"></b><span class="ueb-st"></span>${CHEV("down")}</button>
     <div class="ueb-body">
-      ${fieldHTML(f, name).replace(' id="f-uebung"', ` id="f-uebung-${i}"`)}
-      <div class="sets"><div class="set-head"><span></span><span class="s-wdh">Wdh.</span><span class="s-sek">Sek.</span><span>kg</span><span></span></div>${sets.map((x, k) => setRowHTML(x, k, ziel)).join("")}
-        <div class="set-tools"><button type="button" class="btn ghost small-btn add-set">+ Satz</button><button type="button" class="btn ghost small-btn" data-sek>${sek ? "Wdh. statt Sek." : "Sek. statt Wdh."}</button>${i ? `<button type="button" class="btn ghost small-btn" data-remove-ueb>Übung entfernen</button>` : ""}</div></div>
+      ${fieldHTML(f, name).replace(' id="f-uebung"', ` id="f-uebung-${i}"`)}${leisteHTML(name)}
+      <div class="sets"><div class="set-head"><span></span><span class="s-wdh">Wdh.</span><span class="s-sek">Sek.</span><span>kg</span><span></span></div>${sets.map((x, k) => setRowHTML(x, k, ziel, sek)).join("")}
+        <div class="set-tools"><button type="button" class="btn ghost small-btn" data-tm-open>⏱ Stoppuhr</button><button type="button" class="btn ghost small-btn add-set">+ Satz</button><button type="button" class="btn ghost small-btn" data-sek>${sek ? "Wdh. statt Sek." : "Sek. statt Wdh."}</button>${i ? `<button type="button" class="btn ghost small-btn" data-remove-ueb>Übung entfernen</button>` : ""}</div></div>
     </div>
   </div>`;
 }
@@ -824,7 +861,7 @@ function openForm(table, rows = null, preset = null) {
     if (t.sets && f.name === "uebung") return (rows ? "" : `<details class="diktat"${preset ? "" : " open"}><summary class="fold-row">Diktieren oder einfügen ${CHEV("down")}</summary>
       <label class="field"><textarea name="diktat_text" rows="4" placeholder="z. B. Bankdrücken 3 mal 55, 9 mal 45, 3 mal 55. Kniebeuge 10 mal 50 …"></textarea></label>
       <button type="button" class="btn ghost small-btn" id="diktat-mic" hidden>🎤 Sprechen</button>
-      <button type="button" class="btn small-btn" id="diktat-go">Übernehmen</button><p class="small" data-diktat-msg></p></details>`) + `<div class="uebungen">${preset ? preset.map((p, i) => uebBlockHTML(f, p.u, [0, 1, 2].map(() => ({ gewicht_kg: p.w ?? "" })), i, i === 0, p.a ?? "")).join("") : uebBlockHTML(f, base.uebung, rows || [{}, {}, {}], 0)}</div>${rows ? "" : `<button type="button" class="btn ghost small-btn" id="add-ueb">+ Weitere Übung</button>`}`;
+      <button type="button" class="btn small-btn" id="diktat-go">Übernehmen</button><p class="small" data-diktat-msg></p></details>`) + `<div class="uebungen">${preset ? preset.map((p, i) => uebBlockHTML(f, p.u, Array.from({ length: p.n || 3 }, () => ({ gewicht_kg: p.w ?? "" })), i, i === 0, p.a ?? "", !!p.s, p.iv)).join("") : uebBlockHTML(f, base.uebung, rows || [{}, {}, {}], 0)}</div>${rows ? "" : `<button type="button" class="btn ghost small-btn" id="add-ueb">+ Weitere Übung</button>`}`;
     if (!f.extra) return fieldHTML(f, base[f.name]);
     if (f !== extras[0]) return "";
     const open = extras.some((x) => base[x.name] != null && base[x.name] !== "");
@@ -864,7 +901,8 @@ dlg.addEventListener("click", async (e) => {
     const last = rows[rows.length - 1];
     const prev = last ? { gewicht_kg: $('[name="gewicht_kg"]', last).value } : {};
     const block = addSet.closest("[data-ueb]");
-    (last || $(".set-head", box)).insertAdjacentHTML("afterend", setRowHTML(prev, rows.length, block.dataset.ziel || (last && ($('[name="wdh"]', last).value || $('[name="wdh"]', last).placeholder)) || ""));
+    const sekB0 = block.classList.contains("mit-sek"), fld = sekB0 ? '[name="dauer_s"]' : '[name="wdh"]';
+    (last || $(".set-head", box)).insertAdjacentHTML("afterend", setRowHTML(prev, rows.length, block.dataset.ziel || (last && ($(fld, last).value || $(fld, last).placeholder)) || "", sekB0));
     uebKopf(block);
     return;
   }
@@ -1023,6 +1061,16 @@ function openFormAm(table, datum) {
 }
 window.addEventListener("tb-add", (e) => openFormAm(e.detail.table, e.detail.datum));
 // Ein Antippen bei „Passt noch heute“: sofort speichern, ohne Formular
+// Hangboard-Session speichern: eine Zeile pro Satz in „kraft“
+window.addEventListener("tb-hang-log", async (e) => {
+  const rows = (e.detail || []).map((r) => ({ ...r, datum: today() }));
+  if (!rows.length) return toast("Kein Hänger gehalten, nichts eingetragen.");
+  const { error } = await db.from("kraft").insert(rows);
+  if (error) { console.error(error); toast("Eintragen hat nicht geklappt."); return; }
+  toast("Hangboard eingetragen ✓");
+  await load("kraft");
+  renderAll();
+});
 window.addEventListener("tb-quickadd", async (e) => {
   const { table, rec } = e.detail;
   let { error } = await db.from(table).insert(rec);

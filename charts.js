@@ -947,6 +947,7 @@
     const P = window.TBPlan;
     if (view === "heute" && P) P.woche(box, cache);
     if (view === "heute") wochenUebersicht(card(box, "Trainingstage pro Woche"));
+    if (view === "training" && sport === "uebungen") { if (window.TBUebungen) window.TBUebungen.render(box, cache); return; }
     if (view === "training") {
       if (sport === "bouldern") { bGrad(card(box, "Schwerster Boulder pro Session")); bWoche(card(box, "Sessions pro Woche")); }
       if ((sport === "kraft" || sport === "laufen") && P && P.ziele) P.ziele(box, cache, sport);
