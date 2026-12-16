@@ -503,8 +503,12 @@
       bands += `<rect x="${X(Math.max(1, a - 0.5)).toFixed(1)}" y="0" width="${Math.max(0, X(Math.min(L, e + 0.5)) - X(Math.max(1, a - 0.5))).toFixed(1)}" height="${H - b}" style="fill:${BANDC[p.phase]}" opacity=".16"/>`;
     });
     const tx = X(day), ox = X(ov).toFixed(1);
+    // Wahrscheinlichkeit je Tag relativ zum Eisprung (geglättet nach Wilcox 1995), als weiche Welle
+    const FP = [[-7, 0], [-6, 0.01], [-5, 0.08], [-4, 0.15], [-3, 0.21], [-2, 0.28], [-1, 0.32], [0, 0.33], [1, 0.06], [2, 0], [3, 0]];
+    const fy = (v) => Y(v / 0.33 * 0.6);
+    const fertPath = d3.area().curve(d3.curveBasis).x((q) => X(Math.max(1, Math.min(L, ov + q[0])))).y0(H - b).y1((q) => fy(q[1]))(FP);
     const fert = z.overdue ? "" : `<defs><pattern id="zh-fert" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--text)" stroke-width="1.6" opacity=".22"/></pattern></defs>
-      <rect class="zh-fert" x="${X(fa - 0.5).toFixed(1)}" y="0" width="${(X(fe + 0.5) - X(fa - 0.5)).toFixed(1)}" height="${H - b}" fill="url(#zh-fert)"/>
+      <path class="zh-fert" d="${fertPath}" fill="url(#zh-fert)" style="stroke:var(--text)" stroke-width="1.2" stroke-opacity=".35"/>
       <line x1="${ox}" x2="${ox}" y1="0" y2="${H - b}" style="stroke:var(--text)" stroke-width="1" opacity=".45"/>
       <circle cx="${ox}" cy="${H - b}" r="4.5" style="fill:${BANDC.Eisprung};stroke:var(--card)" stroke-width="1.5"/>`;
     const svg = `<svg class="zh-svg" viewBox="0 0 ${W} ${H}" width="100%">${bands}${fert}
