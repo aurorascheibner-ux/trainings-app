@@ -486,7 +486,10 @@
     if (z.overdue) { titel = "Periode lässt auf sich warten"; text = "Ohne neue Periode weiß die App nicht, wann dein Eisprung war. Oft kam er einfach später. Die Kurve zeigt deshalb nur den typischen Verlauf."; }
     else if (z.phase === "Lutealphase" && z.len - z.day <= 3) { titel = "Hormone fallen ab"; text = "Progesteron und Östrogen sinken, die Periode kommt bald. Energie und Laune können jetzt tiefer sein."; }
     const body = card(parent, titel, text);
-    const L = z.overdue ? 28 : Math.max(21, z.len), ov = L - 14, day = Math.min(z.day, L);
+    // Eisprung = Zyklustag L-13 (14 Tage vor der nächsten Periode, wie in phasen()).
+    const L = z.overdue ? 28 : Math.max(21, z.len), ov = L - 13, day = Math.min(z.day, L);
+    // Fruchtbares Fenster (Kalender-Schätzung): 5 Tage vor dem Eisprung + Eisprungtag
+    const fa = Math.max(1, ov - 5), fe = ov;
     const est = (d) => 0.22 + 0.68 * Math.exp(-(((d - ov + 1) / 2.6) ** 2)) + 0.3 * Math.exp(-(((d - ov - 7) / 3.5) ** 2));
     const prog = (d) => 0.05 + 0.85 * Math.exp(-(((d - ov - 7) / 3.6) ** 2));
     const W = 340, H = 130, b = 18, X = (d) => ((d - 1) / (L - 1)) * W, Y = (v) => H - b - v * (H - b - 14);
@@ -499,15 +502,27 @@
       const a = Math.round((pd(p.start) - pd(cyc.start)) / DAY) + 1, e = Math.round((pd(p.ende) - pd(cyc.start)) / DAY) + 1;
       bands += `<rect x="${X(Math.max(1, a - 0.5)).toFixed(1)}" y="0" width="${Math.max(0, X(Math.min(L, e + 0.5)) - X(Math.max(1, a - 0.5))).toFixed(1)}" height="${H - b}" style="fill:${BANDC[p.phase]}" opacity=".16"/>`;
     });
-    const tx = X(day);
-    const svg = `<svg class="zh-svg" viewBox="0 0 ${W} ${H}" width="100%">${bands}
+    const tx = X(day), ox = X(ov).toFixed(1);
+    const fert = z.overdue ? "" : `<defs><pattern id="zh-fert" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--text)" stroke-width="1.6" opacity=".22"/></pattern></defs>
+      <rect class="zh-fert" x="${X(fa - 0.5).toFixed(1)}" y="0" width="${(X(fe + 0.5) - X(fa - 0.5)).toFixed(1)}" height="${H - b}" fill="url(#zh-fert)"/>
+      <line x1="${ox}" x2="${ox}" y1="0" y2="${H - b}" style="stroke:var(--text)" stroke-width="1" opacity=".45"/>
+      <circle cx="${ox}" cy="${H - b}" r="4.5" style="fill:${BANDC.Eisprung};stroke:var(--card)" stroke-width="1.5"/>`;
+    const svg = `<svg class="zh-svg" viewBox="0 0 ${W} ${H}" width="100%">${bands}${fert}
       <path d="${path(est)}" fill="none" style="stroke:var(--c1)" stroke-width="2.6"/><path d="${path(prog)}" fill="none" style="stroke:var(--c4)" stroke-width="2.6"/>
       ${z.overdue ? "" : `<line x1="${tx}" x2="${tx}" y1="0" y2="${H - b}" style="stroke:var(--text)" stroke-dasharray="3 3"/>
       <circle cx="${tx}" cy="${Y(z.phase === "Lutealphase" ? prog(day) : est(day)).toFixed(1)}" r="5" style="fill:${z.phase === "Lutealphase" ? "var(--c4)" : "var(--c1)"};stroke:var(--card)" stroke-width="2"/>
       <text x="${tx + (tx > W - 50 ? -6 : 6)}" y="11" class="c-axis" text-anchor="${tx > W - 50 ? "end" : "start"}" style="font-weight:700">heute</text>`}
       <text x="2" y="${H - 3}" class="c-axis">Tag 1</text><text x="${X(ov)}" y="${H - 3}" class="c-axis" text-anchor="middle">Eisprung</text><text x="${W - 2}" y="${H - 3}" class="c-axis" text-anchor="end">Tag ${L}</text></svg>`;
     const wrap = E("div"); wrap.innerHTML = svg; body.appendChild(wrap);
-    legend(body, [["var(--c1)", "Östrogen"], ["var(--c4)", "Progesteron"]]);
+    legend(body, [["var(--c1)", "Östrogen"], ["var(--c4)", "Progesteron"]].concat(z.overdue ? [] : [["repeating-linear-gradient(135deg, var(--text) 0 1.5px, transparent 1.5px 4px)", "Fruchtbar", 0.5]]));
+    if (z.overdue) body.appendChild(E("p", "zh-fert-txt", "Fruchtbare Tage: erst mit der nächsten Periode wieder schätzbar."));
+    else if (cyc) {
+      const dd = (n) => new Date(+pd(cyc.start) + (n - 1) * DAY), a = dd(fa), e = dd(fe);
+      const von = a.getUTCMonth() === e.getUTCMonth() ? a.getUTCDate() + "." : fmtD(a);
+      const jetzt = z.day >= fa && z.day <= fe ? (z.day === ov ? "heute: Eisprung, fruchtbar" : "heute: fruchtbar") : z.day < fa ? "heute: noch nicht" : "heute: vorbei";
+      const p = E("p", "zh-fert-txt"); p.append(E("b", "", "Fruchtbar etwa " + von + "–" + fmtD(e)), document.createTextNode(" · " + jetzt)); body.appendChild(p);
+    }
+    body.appendChild(E("p", "zh-fert-hint", "Kalender-Schätzung, nicht zur Verhütung geeignet."));
     const row = E("div", "zf-grid");
     const mini = (l, t) => { const m = E("div", "zf-tile"); m.append(E("span", "zf-l", l), E("span", "zf-t", t)); row.appendChild(m); };
     mini("Jetzt gut für", PHASE_INFO[z.phase].stark[0]); mini("Achte auf", PHASE_INFO[z.phase].achte[0]);
