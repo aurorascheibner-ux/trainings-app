@@ -712,11 +712,18 @@
     body.appendChild(chips);
     const M = METRIKEN.find((m) => m.k === foodMetric);
     const t0 = +todayUTC(), sel = foodDay || iso(t0);
+    // Leere Tage (Wunsch 30.12.): nicht als 0 werten, sondern Ø der 14 Tage davor (nur Tage mit echten Einträgen)
+    // als blasse, gestrichelte Säule zeigen. Wird nur berechnet, nie gespeichert; heute bleibt leer.
+    const echt = (ti) => { const { eat, sum } = tagSumme(ti); return eat.length ? Math.round(sum(M.col) * 10) / 10 : null; };
+    const schaetz = (ti) => {
+      const vs = d3.range(1, 15).map((k) => echt(iso(+pd(ti) - k * DAY))).filter((v) => v != null);
+      return vs.length ? { v: Math.round(d3.mean(vs) * 10) / 10, n: vs.length } : null;
+    };
     const days = d3.range(13, -1, -1).map((i) => {
-      const ti = iso(t0 - i * DAY), { eat, sum } = tagSumme(ti);
-      return { ti, has: eat.length > 0, v: Math.round(sum(M.col) * 10) / 10, z: M.zone(zielFuer(ti).base) };
+      const ti = iso(t0 - i * DAY), v = echt(ti), s = v == null && i > 0 ? schaetz(ti) : null;
+      return { ti, has: v != null, est: !!s, n: s ? s.n : 0, v: v != null ? v : s ? s.v : 0, z: M.zone(zielFuer(ti).base) };
     });
-    const withData = days.filter((d) => d.has);
+    const withData = days.filter((d) => d.has), mitWert = days.filter((d) => d.has || d.est);
     if (!withData.length) { body.appendChild(E("p", "c-text", "In den letzten 14 Tagen ist noch nichts eingetragen.")); return; }
     const W = 360, H = 190, mL = 34, mR = 6, mT = 12, mB = 34;
     const x = d3.scaleBand(days.map((d) => d.ti), [mL, W - mR]).padding(0.3);
@@ -737,21 +744,20 @@
       const g = svg.append("g").attr("class", "f-col" + (d.ti === sel ? " sel" : "")).style("cursor", "pointer");
       g.append("rect").attr("x", bx - (step - bw) / 2).attr("width", step).attr("y", y3).attr("height", Math.max(0, y0 - y3)).attr("fill", `url(#${gid})`).attr("class", "f-band");
       g.append("rect").attr("x", bx - 2).attr("width", bw + 4).attr("y", mT).attr("height", H - mB - mT).attr("class", "f-hit");
-      if (d.has) g.append("rect").attr("x", bx).attr("width", bw).attr("y", y(d.v)).attr("height", Math.max(2, y(0) - y(d.v))).attr("rx", 3).attr("class", "f-bar " + lage(d));
+      if (d.has || d.est) g.append("rect").attr("x", bx).attr("width", bw).attr("y", y(d.v)).attr("height", Math.max(2, y(0) - y(d.v))).attr("rx", 3).attr("class", "f-bar " + (d.est ? "geschaetzt" : lage(d)));
       else g.append("text").attr("x", bx + bw / 2).attr("y", y(0) - 4).attr("text-anchor", "middle").attr("class", "c-axis f-leer").text("–");
       const dd = pd(d.ti);
       g.append("text").attr("x", bx + bw / 2).attr("y", H - mB + 13).attr("text-anchor", "middle").attr("class", "c-axis").text(["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][dd.getUTCDay()]);
       g.append("text").attr("x", bx + bw / 2).attr("y", H - mB + 25).attr("text-anchor", "middle").attr("class", "c-axis").text(dd.getUTCDate() + ".");
       g.on("click", () => { foodDay = d.ti === iso(t0) ? null : d.ti; rerender(); });
       const gut = d.z[1] <= 0 ? "bis " + fnum(Math.round(d.z[2])) : !Number.isFinite(d.z[2]) ? "ab " + fnum(Math.round(d.z[1])) : fnum(Math.round(d.z[1])) + "–" + fnum(Math.round(d.z[2]));
-      onTip(g, T, (ev) => T.show(ev, tagName(d.ti), [{ text: d.has ? `${fnum(d.v)} ${M.unit} · gut: ${gut}` : "nichts eingetragen" }]));
+      onTip(g, T, (ev) => T.show(ev, tagName(d.ti), [{ text: d.has ? `${fnum(d.v)} ${M.unit} · gut: ${gut}` : d.est ? `nichts eingetragen · geschätzt ${fnum(d.v)} ${M.unit} (Ø aus ${d.n} ${d.n === 1 ? "Tag" : "Tagen"} davor)` : "nichts eingetragen" }]));
     });
-    const avg = Math.round(d3.mean(withData, (d) => d.v));
+    const avg = Math.round(d3.mean(mitWert, (d) => d.v)), nEst = mitWert.length - withData.length;
     const treffer = withData.filter((d) => lage(d) === "gut").length;
-    body.appendChild(E("p", "c-text", `Ø ${fnum(avg)} ${M.unit} · ${treffer} von ${withData.length} Tagen im guten Bereich`));
+    body.appendChild(E("p", "c-text", `Ø ${fnum(avg)} ${M.unit}${nEst ? ` (${nEst} ${nEst === 1 ? "Tag" : "Tage"} geschätzt)` : ""} · ${treffer} von ${withData.length} eingetragenen Tagen im guten Bereich`));
     const leg = E("div", "tf-leg f-leg");
-    leg.innerHTML = `<span><i class="f-sw band"></i>guter Bereich</span><span><i class="f-sw gut"></i>drin</span>${M.max ? "" : `<span><i class="f-sw unter"></i>darunter</span>`}<span><i class="f-sw drueber"></i>${M.k === "b" ? "–" : "drüber"}</span>`;
-    if (M.k === "b") leg.lastChild.remove();
+    leg.innerHTML = `<span><i class="f-sw band"></i>guter Bereich</span><span><i class="f-sw gut"></i>drin</span>${M.max ? "" : `<span><i class="f-sw unter"></i>darunter</span>`}${M.k === "b" ? "" : `<span><i class="f-sw drueber"></i>drüber</span>`}${nEst ? `<span><i class="f-sw geschaetzt"></i>geschätzt</span>` : ""}`;
     leg.style.setProperty("--zc2", M.col2);
     body.appendChild(leg);
     if (foodMetric !== "kcal" && withData.some((d) => d.v === 0)) body.appendChild(E("p", "c-hint", "Bei älteren Einträgen fehlen manche Nährwerte, die Säulen sind dort zu niedrig."));
