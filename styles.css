@@ -601,6 +601,8 @@ section > .v-warn, [data-charts] > .v-warn { margin: 0 0 12px; }
 .f-bar.nah, .f-bar.nah-drueber { fill: color-mix(in srgb, var(--text) 45%, transparent); }
 .f-bar.drueber { fill: #d0503a; }
 .f-leer { opacity: .5; }
+.f-bar.geschaetzt { fill: color-mix(in srgb, var(--text) 10%, transparent); stroke: color-mix(in srgb, var(--text) 45%, transparent); stroke-width: 1.2; stroke-dasharray: 3 2.5; }
+.f-sw.geschaetzt { background: color-mix(in srgb, var(--text) 10%, transparent); border: 1.2px dashed color-mix(in srgb, var(--text) 45%, transparent); box-sizing: border-box; }
 .f-leg i.f-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .f-sw.band { background: linear-gradient(0deg, transparent, color-mix(in srgb, var(--zc2) 40%, transparent) 40%, color-mix(in srgb, var(--zc2) 40%, transparent) 60%, transparent); width: 14px; height: 14px; }
 .f-sw.gut { background: #2f9e5f; }

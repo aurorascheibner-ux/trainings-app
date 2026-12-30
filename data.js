@@ -712,11 +712,19 @@ function pickSuggestion(list, i) {
   for (const k of ["menge", "kcal", "protein_g", "kh_g", "zucker_g", "fett_g", "fett_ges_g", "ballast_g"]) {
     if (k in f && form.elements[k] && !form.elements[k].value) form.elements[k].value = f[k] ?? "";
   }
-  if (f.sets && f.sets.length && !(editing && editing.rows)) {
-    const box = (list.closest("[data-ueb]") || form).querySelector(".sets");
-    box.querySelectorAll("[data-set]").forEach((el) => el.replaceWith());
-    box.querySelector(".set-head").insertAdjacentHTML("afterend", f.sets.map((x, k) => setRowHTML(x, k)).join(""));
-    uebKopf(box.closest("[data-ueb]"));
+  // Neue Übung gewählt (Wunsch 30.12.): Sätze wie beim letzten Mal anlegen, aber nicht ausgefüllt und nicht abgehakt.
+  // Die Wdh./Sek. von damals stehen nur blass als Hinweis drin, das Gewicht wie bei den Plan-Übungen.
+  const block = list.closest("[data-ueb]");
+  const box = (block || form).querySelector(".sets");
+  if (f.sets && f.sets.length && !(editing && editing.rows) && box && !$$("[data-set].on", box).length) {
+    const sek = istHalte(o.value, f.sets) || istHang(o.value);
+    if (block) {
+      block.classList.toggle("mit-sek", sek);
+      const sb = $("[data-sek]", block); if (sb) sb.textContent = sek ? "Wdh. statt Sek." : "Sek. statt Wdh.";
+    }
+    box.querySelectorAll("[data-set]").forEach((el) => el.remove());
+    box.querySelector(".set-head").insertAdjacentHTML("afterend", f.sets.map((x, k) => setRowHTML({ gewicht_kg: x.gewicht_kg }, k, String((sek ? x.dauer_s : x.wdh) ?? ""), sek)).join(""));
+    uebKopf(block || box.closest("[data-ueb]"));
   }
 }
 
